@@ -3331,8 +3331,8 @@ function Primitives.Search(section, opts)
 			Position = UDim2.new(1, -Theme.Size.close, 0, 0),
 			Visible = #query > 0,
 		})
-		local clearIcon = Icon(clear, "x", "muted", Theme.Size.iconBox - Theme.Space.xs)
-		clearIcon.root.Position = UDim2.fromOffset((Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2, (Theme.Size.field - (Theme.Size.iconBox - Theme.Space.xs)) / 2)
+		local clearIcon = Icon(clear, "x", "muted", Theme.Size.iconBox)
+		clearIcon.root.Position = UDim2.fromOffset((Theme.Size.close - (Theme.Size.iconBox)) / 2, (Theme.Size.field - (Theme.Size.iconBox)) / 2)
 
 		local function apply(nextQuery, emit)
 			query = tostring(nextQuery or "")
@@ -6057,10 +6057,10 @@ function Notifications.push(opts)
 		Size = UDim2.fromScale(1, 1),
 	}, closeButton)
 	Corner(closeHover, Theme.Radius.inner)
-	local closeIcon = Icon(closeButton, "x", "muted", Theme.Size.iconBox - Theme.Space.xs)
+	local closeIcon = Icon(closeButton, "x", "muted", Theme.Size.iconBox)
 	closeIcon.root.Position = UDim2.fromOffset(
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2,
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2,
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2
 	)
 
 	toast._root = root
@@ -6533,10 +6533,10 @@ local function titleButton(parent, iconName, x, onClick)
 		Size = UDim2.fromScale(1, 1),
 	}, button)
 	Corner(hover, Theme.Radius.inner)
-	local icon = Icon(button, iconName, "muted", Theme.Size.iconBox - Theme.Space.xs)
+	local icon = Icon(button, iconName, "muted", Theme.Size.iconBox)
 	icon.root.Position = UDim2.fromOffset(
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2,
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2,
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2
 	)
 	button.Activated:Connect(onClick)
 	button.MouseEnter:Connect(function()

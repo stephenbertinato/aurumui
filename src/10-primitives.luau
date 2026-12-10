@@ -397,8 +397,8 @@ function Primitives.Search(section, opts)
 			Position = UDim2.new(1, -Theme.Size.close, 0, 0),
 			Visible = #query > 0,
 		})
-		local clearIcon = Icon(clear, "x", "muted", Theme.Size.iconBox - Theme.Space.xs)
-		clearIcon.root.Position = UDim2.fromOffset((Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2, (Theme.Size.field - (Theme.Size.iconBox - Theme.Space.xs)) / 2)
+		local clearIcon = Icon(clear, "x", "muted", Theme.Size.iconBox)
+		clearIcon.root.Position = UDim2.fromOffset((Theme.Size.close - (Theme.Size.iconBox)) / 2, (Theme.Size.field - (Theme.Size.iconBox)) / 2)
 
 		local function apply(nextQuery, emit)
 			query = tostring(nextQuery or "")

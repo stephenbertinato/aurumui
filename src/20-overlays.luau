@@ -108,10 +108,10 @@ function Notifications.push(opts)
 		Size = UDim2.fromScale(1, 1),
 	}, closeButton)
 	Corner(closeHover, Theme.Radius.inner)
-	local closeIcon = Icon(closeButton, "x", "muted", Theme.Size.iconBox - Theme.Space.xs)
+	local closeIcon = Icon(closeButton, "x", "muted", Theme.Size.iconBox)
 	closeIcon.root.Position = UDim2.fromOffset(
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2,
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2,
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2
 	)
 
 	toast._root = root

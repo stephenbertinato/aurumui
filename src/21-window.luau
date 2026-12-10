@@ -28,10 +28,10 @@ local function titleButton(parent, iconName, x, onClick)
 		Size = UDim2.fromScale(1, 1),
 	}, button)
 	Corner(hover, Theme.Radius.inner)
-	local icon = Icon(button, iconName, "muted", Theme.Size.iconBox - Theme.Space.xs)
+	local icon = Icon(button, iconName, "muted", Theme.Size.iconBox)
 	icon.root.Position = UDim2.fromOffset(
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2,
-		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2,
+		(Theme.Size.close - (Theme.Size.iconBox)) / 2
 	)
 	button.Activated:Connect(onClick)
 	button.MouseEnter:Connect(function()

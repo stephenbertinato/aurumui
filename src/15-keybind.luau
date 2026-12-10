@@ -46,7 +46,7 @@ function KeybindControl.create(section, opts)
 
 		local keycap = Button(row, {
 			Name = "Keycap",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BackgroundTransparency = 0,
 			Size = UDim2.fromOffset(Theme.Size.control, Theme.Size.keycap + Theme.Space.xs),
 			Position = UDim2.new(1, -Theme.Size.control, 0, (Theme.Size.row - (Theme.Size.keycap + Theme.Space.xs)) / 2),
@@ -54,35 +54,51 @@ function KeybindControl.create(section, opts)
 			Selectable = true,
 		})
 		Corner(keycap, Theme.Radius.control)
-		local stroke = Stroke(keycap, Theme.Color.line, Theme.Size.hairline, 0.3)
+		local stroke = Stroke(keycap, "line", Theme.Size.hairline, 0.3)
 		local caption = Label(keycap, {
 			Name = "Caption",
 			Text = keyName(key),
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.text,
+			TextRole = "text",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Size = UDim2.fromScale(1, 1),
 		})
 
+		Paint.bind(caption, "TextColor3", function()
+			if capturing then
+				return "accent"
+			end
+			if conflict then
+				return "danger"
+			end
+			return key == nil and "muted" or "text"
+		end)
+		Paint.bind(stroke, "Color", function()
+			if capturing then
+				return "accent"
+			end
+			if conflict then
+				return "danger"
+			end
+			return "line"
+		end)
+
 		local function render()
 			if capturing then
 				caption.Text = "Press a key, Escape cancels"
-				caption.TextColor3 = Theme.Color.accent
-				stroke.Color = Theme.Color.accent
+				Paint.refresh()
 				stroke.Transparency = 0
 				return
 			end
 			if conflict then
 				caption.Text = "In use: " .. keyName(conflict)
-				caption.TextColor3 = Theme.Color.danger
-				stroke.Color = Theme.Color.danger
+				Paint.refresh()
 				stroke.Transparency = 0.2
 				return
 			end
 			caption.Text = keyName(key)
-			caption.TextColor3 = key == nil and Theme.Color.muted or Theme.Color.text
-			stroke.Color = Theme.Color.line
+			Paint.refresh()
 			stroke.Transparency = 0.3
 		end
 

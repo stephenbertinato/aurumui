@@ -23,7 +23,7 @@ function ColorControl.create(section, opts)
 			Text = Util.hexFromColor(value),
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Position = UDim2.new(1, -(Theme.Size.swatch + Theme.Space.sm + Theme.Size.keycap * 2), 0, (Theme.Size.row - Theme.Line.muted) / 2),
 			Size = UDim2.fromOffset(Theme.Size.keycap * 2, Theme.Line.muted),
@@ -39,7 +39,7 @@ function ColorControl.create(section, opts)
 			Selectable = true,
 		})
 		Corner(swatch, Theme.Radius.inner)
-		Stroke(swatch, Theme.Color.lineStrong, Theme.Size.hairline, 0.2)
+		Stroke(swatch, "lineStrong", Theme.Size.hairline, 0.2)
 
 		local function refreshSwatch()
 			swatch.BackgroundColor3 = value
@@ -104,14 +104,14 @@ function ColorControl.create(section, opts)
 
 			local root = New("Frame", {
 				Name = "ColorPanel",
-				BackgroundColor3 = Theme.Color.bg2,
+				Role = "card",
 				BorderSizePixel = 0,
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(width, height),
 				ZIndex = 2,
 			}, gui)
 			Corner(root, Theme.Radius.panel)
-			Stroke(root, Theme.Color.line, Theme.Size.hairline, 0.15)
+			Stroke(root, "line", Theme.Size.hairline, 0.15)
 			Pad(root, pad, pad, pad, pad)
 
 			local preview = New("Frame", {
@@ -134,7 +134,7 @@ function ColorControl.create(section, opts)
 
 			local white = New("Frame", {
 				Name = "White",
-				BackgroundColor3 = Theme.Color.white,
+				Role = "white",
 				BorderSizePixel = 0,
 				Size = UDim2.fromScale(1, 1),
 			}, sv)
@@ -148,7 +148,7 @@ function ColorControl.create(section, opts)
 
 			local black = New("Frame", {
 				Name = "Black",
-				BackgroundColor3 = Theme.Color.black,
+				Role = "black",
 				BorderSizePixel = 0,
 				Size = UDim2.fromScale(1, 1),
 			}, sv)
@@ -174,7 +174,7 @@ function ColorControl.create(section, opts)
 
 			local hueStrip = Button(root, {
 				Name = "Hue",
-				BackgroundColor3 = Theme.Color.white,
+				Role = "white",
 				BackgroundTransparency = 0,
 				Position = UDim2.fromOffset(0, squareHeight + Theme.Space.sm),
 				Size = UDim2.new(1, 0, 0, hueHeight),
@@ -195,7 +195,7 @@ function ColorControl.create(section, opts)
 			}, hueStrip)
 			local hueCursor = New("Frame", {
 				Name = "HueCursor",
-				BackgroundColor3 = Theme.Color.text,
+				Role = "text",
 				BorderSizePixel = 0,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(hue, 0, 0.5, 0),
@@ -205,19 +205,19 @@ function ColorControl.create(section, opts)
 
 			local hexField = New("Frame", {
 				Name = "HexField",
-				BackgroundColor3 = Theme.Color.field,
+				Role = "field",
 				BorderSizePixel = 0,
 				Position = UDim2.fromOffset(0, squareHeight + Theme.Space.sm + hueHeight + Theme.Space.md),
 				Size = UDim2.new(1, 0, 0, Theme.Size.field),
 			}, root)
 			Corner(hexField, Theme.Radius.control)
-			local hexStroke = Stroke(hexField, Theme.Color.line, Theme.Size.hairline, 0.15)
+			local hexStroke = Stroke(hexField, "line", Theme.Size.hairline, 0.15)
 			Label(hexField, {
 				Name = "Hash",
 				Text = "#",
 				TextSize = Theme.Type.body,
 				Font = Theme.Font.muted,
-				TextColor3 = Theme.Color.muted,
+				TextRole = "muted",
 				Position = UDim2.fromOffset(Theme.Space.sm, 0),
 				Size = UDim2.new(0, Theme.Space.sm, 1, 0),
 			})
@@ -228,7 +228,7 @@ function ColorControl.create(section, opts)
 				Text = Util.hexFromColor(value),
 				TextSize = Theme.Type.body,
 				Font = Theme.Font.body,
-				TextColor3 = Theme.Color.text,
+				TextRole = "text",
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				MaxVisibleGraphemes = 6,
@@ -313,8 +313,13 @@ function ColorControl.create(section, opts)
 			panel.moveKey = moveKey
 			panel.endKey = endKey
 
+			local hexFocused = false
+			Paint.bind(hexStroke, "Color", function()
+				return hexFocused and "accent" or "line"
+			end)
 			hexBox.Focused:Connect(function()
-				hexStroke.Color = Theme.Color.accent
+				hexFocused = true
+				Paint.refresh()
 				hexStroke.Transparency = 0
 			end)
 			hexBox.FocusLost:Connect(function()
@@ -325,7 +330,8 @@ function ColorControl.create(section, opts)
 				else
 					hexBox.Text = Util.hexFromColor(value)
 				end
-				hexStroke.Color = Theme.Color.line
+				hexFocused = false
+				Paint.refresh()
 				hexStroke.Transparency = 0.15
 			end)
 

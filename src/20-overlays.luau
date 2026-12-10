@@ -13,9 +13,9 @@ local toastState = {
 
 local function toneFor(tone)
 	if tone == "success" or tone == "warning" or tone == "danger" or tone == "accent" then
-		return Theme.Color[tone]
+		return tone
 	end
-	return Theme.Color.muted
+	return "muted"
 end
 
 local function reflowToasts()
@@ -59,17 +59,17 @@ function Notifications.push(opts)
 
 	local root = New("CanvasGroup", {
 		Name = "Toast",
-		BackgroundColor3 = Theme.Color.bg2,
+		Role = "card",
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(Theme.Size.toastW, Theme.Size.toast),
 		GroupTransparency = 1,
 	}, toastState.container)
 	Corner(root, Theme.Radius.panel)
-	Stroke(root, Theme.Color.line, Theme.Size.hairline, 0.2)
+	Stroke(root, "line", Theme.Size.hairline, 0.2)
 
 	New("Frame", {
 		Name = "Tone",
-		BackgroundColor3 = toneFor(tone),
+		Role = toneFor(tone),
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(Theme.Size.indicator, Theme.Size.toast),
 	}, root)
@@ -79,7 +79,7 @@ function Notifications.push(opts)
 		Text = title,
 		TextSize = Theme.Type.body,
 		Font = Theme.Font.section,
-		TextColor3 = Theme.Color.text,
+		TextRole = "text",
 		Position = UDim2.fromOffset(Theme.Space.lg, Theme.Space.md),
 		Size = UDim2.new(1, -(Theme.Space.lg + Theme.Size.close + Theme.Space.lg), 0, Theme.Line.body),
 	})
@@ -88,7 +88,7 @@ function Notifications.push(opts)
 		Text = body,
 		TextSize = Theme.Type.muted,
 		Font = Theme.Font.muted,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		Position = UDim2.fromOffset(Theme.Space.lg, Theme.Space.md + Theme.Line.body + Theme.Space.xs),
 		Size = UDim2.new(1, -(Theme.Space.lg + Theme.Size.close + Theme.Space.lg), 0, Theme.Line.muted),
 	})
@@ -102,13 +102,13 @@ function Notifications.push(opts)
 	})
 	local closeHover = New("Frame", {
 		Name = "Hover",
-		BackgroundColor3 = Theme.Color.hover,
+		Role = "hover",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 	}, closeButton)
 	Corner(closeHover, Theme.Radius.inner)
-	local closeIcon = Icon(closeButton, "close", Theme.Color.muted, Theme.Size.iconBox - Theme.Space.xs)
+	local closeIcon = Icon(closeButton, "x", "muted", Theme.Size.iconBox - Theme.Space.xs)
 	closeIcon.root.Position = UDim2.fromOffset(
 		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2,
 		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2
@@ -155,7 +155,7 @@ function Notifications.push(opts)
 	end
 	toast.SetTone = function(_, nextTone)
 		tone = nextTone or "neutral"
-		root:FindFirstChild("Tone").BackgroundColor3 = toneFor(tone)
+		Paint.set(root:FindFirstChild("Tone"), "BackgroundColor3", toneFor(tone))
 	end
 
 	toast:Track(closeButton.Activated, dismiss)
@@ -247,7 +247,7 @@ function ModalControl.new(opts)
 
 		local backdrop = New("Frame", {
 			Name = "ModalBackdrop",
-			BackgroundColor3 = Theme.Color.bg0,
+			Role = "window",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
@@ -257,7 +257,7 @@ function ModalControl.new(opts)
 
 		local card = New("Frame", {
 			Name = "ModalCard",
-			BackgroundColor3 = Theme.Color.bg2,
+			Role = "card",
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -265,7 +265,7 @@ function ModalControl.new(opts)
 			ZIndex = 2,
 		}, gui)
 		Corner(card, Theme.Radius.panel)
-		Stroke(card, Theme.Color.line, Theme.Size.hairline, 0.1)
+		Stroke(card, "line", Theme.Size.hairline, 0.1)
 
 		Label(card, {
 			Name = "Title",
@@ -280,7 +280,7 @@ function ModalControl.new(opts)
 			Text = opts.text or "",
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Position = UDim2.fromOffset(Theme.Size.modalPad, Theme.Size.modalPad + Theme.Line.title + Theme.Space.sm),
@@ -298,7 +298,7 @@ function ModalControl.new(opts)
 
 		local cancelButton = Button(decrement, {
 			Name = "Cancel",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BackgroundTransparency = 0,
 			Size = UDim2.fromOffset(Theme.Size.modalButton, Theme.Size.button),
 			Position = UDim2.new(1, -(Theme.Size.modalButton * 2 + Theme.Space.sm), 0, 0),
@@ -306,19 +306,19 @@ function ModalControl.new(opts)
 			Selectable = true,
 		})
 		Corner(cancelButton, Theme.Radius.control)
-		Stroke(cancelButton, Theme.Color.line, Theme.Size.hairline, 0.2)
+		Stroke(cancelButton, "line", Theme.Size.hairline, 0.2)
 		Label(cancelButton, {
 			Name = "Text",
 			Text = opts.cancelText or "Cancel",
 			TextSize = Theme.Type.body,
-			TextColor3 = Theme.Color.text,
+			TextRole = "text",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Size = UDim2.fromScale(1, 1),
 		})
 
 		local confirmButton = Button(decrement, {
 			Name = "Confirm",
-			BackgroundColor3 = opts.danger and Theme.Color.danger or Theme.Color.accent,
+			Role = opts.danger and "danger" or "accent",
 			BackgroundTransparency = 0,
 			Size = UDim2.fromOffset(Theme.Size.modalButton, Theme.Size.button),
 			Position = UDim2.new(1, -Theme.Size.modalButton, 0, 0),
@@ -331,7 +331,7 @@ function ModalControl.new(opts)
 			Text = opts.confirmText or "Confirm",
 			TextSize = Theme.Type.body,
 			Font = Theme.Font.section,
-			TextColor3 = Theme.Color.onAccent,
+			TextRole = "onAccent",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Size = UDim2.fromScale(1, 1),
 		})
@@ -436,14 +436,14 @@ function ContextMenu.new(opts)
 
 		local root = New("Frame", {
 			Name = "ContextMenu",
-			BackgroundColor3 = Theme.Color.bg2,
+			Role = "card",
 			BorderSizePixel = 0,
 			Position = UDim2.fromOffset(px, py),
 			Size = UDim2.fromOffset(width, height),
 			ZIndex = 2,
 		}, gui)
 		Corner(root, Theme.Radius.panel)
-		Stroke(root, Theme.Color.line, Theme.Size.hairline, 0.1)
+		Stroke(root, "line", Theme.Size.hairline, 0.1)
 		Pad(root, Theme.Size.menuPad, Theme.Size.menuPad, Theme.Size.menuPad, Theme.Size.menuPad)
 		Stack(root, 0)
 
@@ -452,7 +452,7 @@ function ContextMenu.new(opts)
 			if item.separator then
 				local line = New("Frame", {
 					Name = "Divider",
-					BackgroundColor3 = Theme.Color.lineSoft,
+					Role = "lineSoft",
 					BorderSizePixel = 0,
 					Size = UDim2.new(1, -(Theme.Size.menuPad * 2), 0, Theme.Size.hairline),
 				}, root)
@@ -460,7 +460,7 @@ function ContextMenu.new(opts)
 			else
 				local entry = Button(root, {
 					Name = "Item" .. index,
-					BackgroundColor3 = Theme.Color.bg3,
+					Role = "control",
 					BackgroundTransparency = 1,
 					Size = UDim2.new(1, -(Theme.Size.menuPad * 2), 0, Theme.Size.menuRow),
 					AutoButtonColor = false,
@@ -470,7 +470,7 @@ function ContextMenu.new(opts)
 				Corner(entry, Theme.Radius.inner)
 				local hover = New("Frame", {
 					Name = "Hover",
-					BackgroundColor3 = Theme.Color.hover,
+					Role = "hover",
 					BackgroundTransparency = 1,
 					BorderSizePixel = 0,
 					Size = UDim2.fromScale(1, 1),
@@ -480,14 +480,14 @@ function ContextMenu.new(opts)
 				local textX = Theme.Space.sm
 				if item.icon then
 					textX = Theme.Space.sm + Theme.Size.iconBox + Theme.Space.sm
-					local icon = Icon(entry, item.icon, item.tone == "danger" and Theme.Color.danger or Theme.Color.muted, Theme.Size.iconBox)
+					local icon = Icon(entry, item.icon, item.tone == "danger" and "danger" or "muted", Theme.Size.iconBox)
 					icon.root.Position = UDim2.fromOffset(Theme.Space.sm, (Theme.Size.menuRow - Theme.Size.iconBox) / 2)
 				end
 				Label(entry, {
 					Name = "Text",
 					Text = item.text or "Item",
 					TextSize = Theme.Type.body,
-					TextColor3 = item.tone == "danger" and Theme.Color.danger or Theme.Color.text,
+					TextRole = item.tone == "danger" and "danger" or "text",
 					Position = UDim2.fromOffset(textX, 0),
 					Size = UDim2.new(1, -(textX + Theme.Space.sm), 1, 0),
 				})
@@ -546,3 +546,10 @@ function ContextMenu.new(opts)
 	return self
 end
 
+-- The config layer can be loaded before this module, so the visible warning
+-- path is injected here instead of forward-referencing a local.
+if Config then
+	Config.warningSink = function(opts)
+		return Notifications.push(opts)
+	end
+end

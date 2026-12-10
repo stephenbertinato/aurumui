@@ -74,7 +74,7 @@ end
 Mock.setViewport(1280, 720)
 
 local win = UI:Create({ title = "Interaction test", subtitle = "mock", key = Enum.KeyCode.RightShift })
-local tab = win:Tab("Home", "home")
+local tab = win:Tab("Home", "house")
 local sec = tab:Section("Controls")
 
 -- Toggle --------------------------------------------------------------------

@@ -53,6 +53,37 @@ function Util.writeFile(name, contents)
 	return ok
 end
 
+function Util.fileExists(name)
+	local env = Util.executorEnv()
+	local fn = (env and env.isfile) or isfile
+	if type(fn) == "function" then
+		local ok, exists = pcall(fn, name)
+		return ok and exists == true
+	end
+	return Util.readFile(name) ~= nil
+end
+
+function Util.removeFile(name)
+	local env = Util.executorEnv()
+	local fn = env and env.delfile
+	if type(fn) == "function" then
+		pcall(fn, name)
+		return true
+	end
+	return false
+end
+
+function Util.renameFile(from, to)
+	local env = Util.executorEnv()
+	if env and type(env.rename) == "function" then
+		local ok = pcall(env.rename, from, to)
+		if ok then
+			return true
+		end
+	end
+	return false
+end
+
 function Util.readFile(name)
 	if not Util.hasFileApi() then
 		return nil
@@ -64,6 +95,37 @@ function Util.readFile(name)
 		return contents
 	end
 	return nil
+end
+
+function Util.jsonEncode(value)
+	local ok, text = pcall(function()
+		return Util.service("HttpService"):JSONEncode(value)
+	end)
+	if ok and type(text) == "string" then
+		return text
+	end
+	return nil
+end
+
+function Util.jsonDecode(text)
+	if type(text) ~= "string" or text == "" then
+		return nil
+	end
+	local ok, value = pcall(function()
+		return Util.service("HttpService"):JSONDecode(text)
+	end)
+	if ok and type(value) == "table" then
+		return value
+	end
+	return nil
+end
+
+function Util.slug(text)
+	local value = tostring(text or ""):lower():gsub("[^%w]+", "-"):gsub("^-", ""):gsub("-$", "")
+	if value == "" then
+		return "value"
+	end
+	return value
 end
 
 function Util.clamp(value, low, high)

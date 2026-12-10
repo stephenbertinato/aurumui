@@ -2,3 +2,4 @@
 tests/.build/
 *.zip
 Thumbs.db
+node_modules/

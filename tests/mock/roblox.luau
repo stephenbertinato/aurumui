@@ -711,19 +711,221 @@ local GuiService = {
 	TopbarInset = newV2(0, 36),
 	SelectedObject = nil,
 }
-local HttpService = {
-	JSONEncode = function(self, value)
-		if type(value) ~= "table" then return tostring(value) end
-		local keys = {}
-		for k in pairs(value) do table.insert(keys, tostring(k)) end
-		table.sort(keys)
-		local parts = {}
-		for _, k in ipairs(keys) do
-			table.insert(parts, string.format("%q:%q", k, tostring(value[k])))
+
+-- ---------------------------------------------------------------------------
+-- Real JSON (the config tests need it) and an in-memory file system.
+-- ---------------------------------------------------------------------------
+local function jsonEscape(text)
+	return (tostring(text):gsub('[%c"\\]', function(char)
+		if char == '"' then return '\\"' end
+		if char == "\\" then return "\\\\" end
+		if char == "\n" then return "\\n" end
+		if char == "\r" then return "\\r" end
+		if char == "\t" then return "\\t" end
+		return string.format("\\u%04x", string.byte(char))
+	end))
+end
+
+local function jsonEncode(value)
+	local kind = type(value)
+	if value == nil then
+		return "null"
+	elseif kind == "boolean" then
+		return value and "true" or "false"
+	elseif kind == "number" then
+		return tostring(value)
+	elseif kind == "string" then
+		return '"' .. jsonEscape(value) .. '"'
+	elseif kind ~= "table" then
+		return '"' .. jsonEscape(tostring(value)) .. '"'
+	end
+	local count = 0
+	for _ in pairs(value) do
+		count = count + 1
+	end
+	local isArray = count > 0 and #value == count
+	local parts = {}
+	if isArray then
+		for index = 1, #value do
+			parts[index] = jsonEncode(value[index])
 		end
-		return "{" .. table.concat(parts, ",") .. "}"
-	end,
-	JSONDecode = function(self, text) return {} end,
+		return "[" .. table.concat(parts, ",") .. "]"
+	end
+	local keys = {}
+	for key in pairs(value) do
+		if type(key) == "string" then
+			table.insert(keys, key)
+		end
+	end
+	table.sort(keys)
+	for index, key in ipairs(keys) do
+		parts[index] = '"' .. jsonEscape(key) .. '":' .. jsonEncode(value[key])
+	end
+	return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function jsonDecode(text)
+	local position = 1
+	local function skip()
+		while position <= #text and string.match(string.sub(text, position, position), "%s") do
+			position = position + 1
+		end
+	end
+	local parseValue
+	local function parseString()
+		position = position + 1
+		local out = {}
+		while position <= #text do
+			local char = string.sub(text, position, position)
+			if char == '"' then
+				position = position + 1
+				return table.concat(out)
+			elseif char == "\\" then
+				local nextChar = string.sub(text, position + 1, position + 1)
+				if nextChar == "n" then
+					table.insert(out, "\n")
+				elseif nextChar == "t" then
+					table.insert(out, "\t")
+				elseif nextChar == "r" then
+					table.insert(out, "\r")
+				elseif nextChar == "u" then
+					local hex = string.sub(text, position + 2, position + 5)
+					table.insert(out, utf8 and utf8.char(tonumber(hex, 16)) or "?")
+					position = position + 4
+				else
+					table.insert(out, nextChar)
+				end
+				position = position + 2
+			else
+				table.insert(out, char)
+				position = position + 1
+			end
+		end
+		error("unterminated string")
+	end
+	local function parseNumber()
+		local start = position
+		while position <= #text and string.match(string.sub(text, position, position), "[-+0-9%.eE]") do
+			position = position + 1
+		end
+		return tonumber(string.sub(text, start, position - 1))
+	end
+	parseValue = function()
+		skip()
+		local char = string.sub(text, position, position)
+		if char == "{" then
+			position = position + 1
+			local object = {}
+			skip()
+			if string.sub(text, position, position) == "}" then
+				position = position + 1
+				return object
+			end
+			while true do
+				skip()
+				local key = parseString()
+				skip()
+				if string.sub(text, position, position) ~= ":" then
+					error("expected colon")
+				end
+				position = position + 1
+				object[key] = parseValue()
+				skip()
+				local sep = string.sub(text, position, position)
+				position = position + 1
+				if sep == "}" then
+					return object
+				elseif sep ~= "," then
+					error("expected comma")
+				end
+			end
+		elseif char == "[" then
+			position = position + 1
+			local array = {}
+			skip()
+			if string.sub(text, position, position) == "]" then
+				position = position + 1
+				return array
+			end
+			while true do
+				table.insert(array, parseValue())
+				skip()
+				local sep = string.sub(text, position, position)
+				position = position + 1
+				if sep == "]" then
+					return array
+				elseif sep ~= "," then
+					error("expected comma")
+				end
+			end
+		elseif char == '"' then
+			return parseString()
+		elseif string.sub(text, position, position + 3) == "true" then
+			position = position + 4
+			return true
+		elseif string.sub(text, position, position + 4) == "false" then
+			position = position + 5
+			return false
+		elseif string.sub(text, position, position + 3) == "null" then
+			position = position + 4
+			return nil
+		elseif char == "" then
+			error("unexpected end")
+		else
+			return parseNumber()
+		end
+	end
+	local ok, value = pcall(parseValue)
+	if not ok then
+		return nil
+	end
+	return value
+end
+
+local FileSystem = {}
+local files = {}
+local failOn = nil
+
+function FileSystem.reset()
+	files = {}
+	failOn = nil
+end
+
+function FileSystem.fail(name)
+	failOn = name
+end
+
+function FileSystem.write(name, contents)
+	if failOn == name then
+		failOn = nil
+		error("mock: disk write failed")
+	end
+	files[name] = contents
+end
+
+function FileSystem.read(name)
+	return files[name] or error("mock: no such file")
+end
+
+function FileSystem.exists(name)
+	return files[name] ~= nil
+end
+
+function FileSystem.remove(name)
+	files[name] = nil
+end
+
+function FileSystem.dump()
+	return files
+end
+
+Mock.fs = FileSystem
+Mock.jsonEncode = jsonEncode
+Mock.jsonDecode = jsonDecode
+
+local HttpService = {
+	JSONEncode = function(self, value) return jsonEncode(value) end,
+	JSONDecode = function(self, text) return jsonDecode(text) end,
 	GenerateGUID = function() return "{00000000-0000-0000-0000-000000000000}" end,
 }
 local StarterGui = {
@@ -846,6 +1048,10 @@ Mock.globals = {
 	NumberSequenceKeypoint = NumberSequenceKeypoint,
 	Enum = Enum,
 	task = taskLib,
+	writefile = FileSystem.write,
+	readfile = FileSystem.read,
+	isfile = FileSystem.exists,
+	delfile = FileSystem.remove,
 	typeof = function(value)
 		local mt = getmetatable(value)
 		if mt == UDim2 then return "UDim2" end

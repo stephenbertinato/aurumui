@@ -77,7 +77,7 @@ local function buildWindow(report)
 	end
 	report.win = win
 
-	local tab = attempt("Tab", function() return win:Tab("Home", "home") end, false)
+	local tab = attempt("Tab", function() return win:Tab("Home", "house") end, false)
 	if not tab then return win end
 	local section = attempt("Section", function() return tab:Section("Overview") end, false)
 	if not section then return win end

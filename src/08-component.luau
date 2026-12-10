@@ -93,6 +93,31 @@ function Component:SetTooltip(text)
 	return self
 end
 
+-- Per-component colour override. The role is overridden for this component's
+-- whole subtree and survives a theme swap, because Paint resolves overrides
+-- before it reads the palette.
+function Component:SetColor(role, color)
+	if self._root and type(role) == "string" then
+		Paint.override(self._root, role, color)
+	end
+	return self
+end
+
+function Component:ClearColor(role)
+	if self._root then
+		if role then
+			local map = Paint._overrides[self._root]
+			if map then
+				map[role] = nil
+			end
+			Paint.refresh()
+		else
+			Paint.clearOverrides(self._root)
+		end
+	end
+	return self
+end
+
 function Component:SetVisible(visible)
 	if self._root then
 		self._root.Visible = visible ~= false
@@ -149,7 +174,8 @@ function Row.inline(parent, opts)
 		Text = opts.label or "",
 		TextSize = opts.labelSize or Theme.Type.body,
 		Font = opts.labelFont or Theme.Font.body,
-		TextColor3 = opts.labelColor or Theme.Color.text,
+		TextColor3 = opts.labelColor,
+		TextRole = (not opts.labelColor) and (opts.labelRole or "text") or nil,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Position = UDim2.fromOffset(0, textTop),
 		Size = UDim2.new(1, 0, 0, Theme.Line.section),
@@ -162,7 +188,7 @@ function Row.inline(parent, opts)
 			Text = opts.description,
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			Position = UDim2.fromOffset(0, textTop + Theme.Line.section),
 			Size = UDim2.new(1, 0, 0, Theme.Line.muted),
 		})
@@ -211,14 +237,14 @@ function Row.field(parent, opts)
 	opts = opts or {}
 	local field = Button(parent, {
 		Name = opts.name or "Field",
-		BackgroundColor3 = Theme.Color.field,
+		Role = "field",
 		BackgroundTransparency = 0,
 		AutoButtonColor = false,
 		Size = opts.size or UDim2.new(1, 0, 1, 0),
 		Text = "",
 	})
 	Corner(field, Theme.Radius.control)
-	local stroke = Stroke(field, Theme.Color.line, Theme.Size.hairline, 0.1)
+	local stroke = Stroke(field, "line", Theme.Size.hairline, 0.1)
 	Pad(field, 0, Theme.Space.sm, 0, Theme.Space.sm)
 	field.BackgroundTransparency = 0
 	return field, stroke

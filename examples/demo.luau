@@ -29,7 +29,7 @@ local function notify(title, text, tone)
 end
 
 -- Home ----------------------------------------------------------------------
-local home = win:Tab("Home", "home")
+local home = win:Tab("Home", "house")
 
 local overview = home:Section("Overview", { note = "v" .. UI.Version })
 overview:Paragraph({
@@ -42,7 +42,7 @@ overview:Divider()
 local actions = home:Section("Actions")
 local testButton = actions:Button({
 	text = "Run connection test",
-	icon = "energy",
+	icon = "zap",
 	onActivate = function(self)
 		self:SetLoading(true)
 		task.delay(1.2, function()
@@ -57,6 +57,7 @@ local autoReconnect = actions:Toggle({
 	text = "Auto reconnect",
 	description = "Retry the handshake after a drop.",
 	default = true,
+	configKey = "autoReconnect",
 })
 autoReconnect:OnChanged(function(value)
 	notify("Auto reconnect", value and "Enabled." or "Disabled.", "neutral")
@@ -68,6 +69,7 @@ local routeSection = routing:Section("Route", { note = "1 route" })
 
 local target = routeSection:Dropdown({
 	text = "Target",
+	configKey = "target",
 	items = { "Furnace", "Storage", "Sale", "Refinery" },
 	default = "Furnace",
 	multi = true,
@@ -78,6 +80,7 @@ target:SetTooltip("Multi-select. Click the field again to close the list.")
 
 local rate = routeSection:Slider({
 	text = "Rate",
+	configKey = "rate",
 	min = 0,
 	max = 100,
 	step = 5,
@@ -144,6 +147,7 @@ local settings = win:Tab("Settings", "settings")
 local behaviour = settings:Section("Behaviour")
 
 local strict = behaviour:Toggle({
+	configKey = "strictMode",
 	text = "Strict routing",
 	description = "Reject a route with no free target.",
 	default = false,
@@ -151,6 +155,7 @@ local strict = behaviour:Toggle({
 
 local webhook = behaviour:Input({
 	text = "Webhook",
+	configKey = "webhook",
 	placeholder = "https://discord.com/api/webhooks/...",
 	default = "",
 	description = "Validated when the field loses focus.",
@@ -163,9 +168,38 @@ local webhook = behaviour:Input({
 	end,
 })
 
-local overlayKey = behaviour:Keybind({ text = "Overlay key", default = Enum.KeyCode.F2 })
-local accent = behaviour:ColorPicker({ text = "Highlight", default = Color3.fromRGB(214, 164, 76) })
+local overlayKey = behaviour:Keybind({ text = "Overlay key", default = Enum.KeyCode.F2, configKey = "overlayKey" })
+local accent = behaviour:ColorPicker({ text = "Highlight", default = Color3.fromRGB(214, 164, 76), configKey = "highlight" })
 local accentLog = behaviour:Label({ text = "Highlight follows the picker.", muted = true })
+
+local themeSection = settings:Section("Theme", { note = UI:GetTheme() })
+local themeLabel = themeSection:Label({ text = "Theme: " .. UI:GetTheme(), muted = true })
+for _, themeName in ipairs(UI.Themes) do
+	themeSection:Button({
+		text = "Use " .. themeName,
+		icon = "refresh-cw",
+		onActivate = function()
+			UI:SetTheme(themeName)
+			themeLabel:Set("Theme: " .. UI:GetTheme())
+			themeSection:SetTitle("Theme")
+			notify("Theme", "Now using " .. UI:GetTheme() .. ".", "accent")
+		end,
+	})
+end
+
+local configSection = settings:Section("Config")
+configSection:Button({ text = "Save config", icon = "save", onActivate = function()
+	UI:SaveConfig()
+	notify("Config", "Saved.", "success")
+end })
+configSection:Button({ text = "Reset config", icon = "refresh-cw", confirm = true, onActivate = function()
+	UI:ResetConfig()
+	notify("Config", "Reset to defaults.", "warning")
+end })
+configSection:Button({ text = "Load config", icon = "download", onActivate = function()
+	UI:LoadConfig()
+	notify("Config", "Loaded from disk.", "neutral")
+end })
 
 local confirmSection = settings:Section("Destructive action")
 local modal = UI:Modal({
@@ -215,7 +249,7 @@ local menu = UI:ContextMenu({
 		{ text = "Inspect ore", icon = "search" },
 		{ text = "Copy id", icon = "database" },
 		{ separator = true },
-		{ text = "Remove ore", icon = "trash", tone = "danger", onActivate = function()
+		{ text = "Remove ore", icon = "trash-2", tone = "danger", onActivate = function()
 			notify("Removed", "The ore was removed from the route.", "danger")
 		end },
 	},
@@ -223,7 +257,7 @@ local menu = UI:ContextMenu({
 
 diagnostics:Button({
 	text = "Open context menu",
-	icon = "drag",
+	icon = "move",
 	onActivate = function()
 		local mouse = game:GetService("UserInputService"):GetMouseLocation()
 		menu:Open(mouse.X, mouse.Y)

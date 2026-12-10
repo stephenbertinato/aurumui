@@ -67,6 +67,7 @@ const ROBLOX_GLOBALS = new Set([
   "NumberSequence", "NumberSequenceKeypoint", "UDim", "UDim2", "Vector2",
   "game", "getgenv", "gethui", "loadstring", "readfile", "task", "warn",
   "workspace", "writefile", "isfile", "makefolder", "syn", "request",
+  "AssetService", "Content", "ContentProvider", "typeof",
 ]);
 
 // Every file must parse. src modules share one scope in the build, so their
@@ -195,7 +196,7 @@ for (const file of codeFiles) {
   check(!/[:.]Clone\(/.test(code), `Clone call at ${name}`);
   check(!EMOJI.test(code), `emoji at ${name}`);
   if (file !== TOKENS && file !== DIST) {
-    const hex = code.match(/#[0-9a-fA-F]{3,8}\b|\b[0-9a-fA-F]{6}\b/g) || [];
+    const hex = code.match(/#[0-9a-fA-F]{3,8}|(?<![0-9A-Za-z_.])[0-9a-fA-F]{6}(?![0-9A-Za-z_.])/g) || [];
     check(hex.length === 0, `hex colour outside tokens at ${name}: ${hex.slice(0, 3).join(", ")}`);
   }
   scanNumbers(file, code);
@@ -256,6 +257,24 @@ if (bundle.status === 0) {
   const contrast = run(LUAU, ["tools/contrast.luau"]);
   check(contrast.status === 0, "contrast check failed:\n" + (contrast.stdout || "") + (contrast.stderr || ""));
 
+  const icons = run(process.execPath, ["tools/check-icons.mjs"]);
+  const iconOutput = (icons.stdout || "") + (icons.stderr || "");
+  const iconSummary = iconOutput.split("\n").find((line) => line.startsWith("ICONS:")) || "no ICONS summary";
+  notes.push(iconSummary.trim());
+  check(icons.status === 0, "icon gate failed:\n" + iconOutput);
+
+  const themeTest = run(LUAU, ["tests/run-theme.luau"]);
+  const themeOutput = (themeTest.stdout || "") + (themeTest.stderr || "");
+  const themeSummary = themeOutput.split("\n").find((line) => line.startsWith("THEME:")) || "no THEME summary";
+  notes.push(themeSummary.trim());
+  check(themeTest.status === 0, "theme test failed:\n" + themeOutput);
+
+  const configTest = run(LUAU, ["tests/run-config.luau"]);
+  const configOutput = (configTest.stdout || "") + (configTest.stderr || "");
+  const configSummary = configOutput.split("\n").find((line) => line.startsWith("CONFIG:")) || "no CONFIG summary";
+  notes.push(configSummary.trim());
+  check(configTest.status === 0, "config test failed:\n" + configOutput);
+
   const interactions = run(LUAU, ["tests/run-interactions.luau"]);
   const interactionOutput = (interactions.stdout || "") + (interactions.stderr || "");
   const interactionSummary = interactionOutput
@@ -263,6 +282,12 @@ if (bundle.status === 0) {
     .find((line) => line.startsWith("INTERACTIONS:")) || "no interaction summary";
   notes.push(interactionSummary.trim());
   check(interactions.status === 0, "interaction test failed:\n" + interactionOutput);
+
+  const everything = run(process.execPath, ["tests/run-everything.mjs"]);
+  const everythingOutput = (everything.stdout || "") + (everything.stderr || "");
+  const everythingSummary = everythingOutput.split("\n").find((line) => line.startsWith("EVERYTHING:")) || "no EVERYTHING summary";
+  notes.push(everythingSummary.trim());
+  check(everything.status === 0 && / 0 failed/.test(everythingSummary), "end-to-end test failed:\n" + everythingOutput);
 
   const layout = run(LUAU, ["tests/run-layout.luau"]);
   const output = (layout.stdout || "") + (layout.stderr || "");

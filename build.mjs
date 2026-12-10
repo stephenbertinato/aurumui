@@ -14,6 +14,7 @@ const outPath = resolve(root, "dist/AurumUI.luau");
 const ORDER = [
   "00-header.luau",
   "01-tokens.luau",
+  "02b-paint.luau",
   "02-util.luau",
   "03-signal.luau",
   "04-instance.luau",
@@ -31,6 +32,7 @@ const ORDER = [
   "15-keybind.luau",
   "16-colorpicker.luau",
   "17-dropdown.luau",
+  "18-config.luau",
   "19-table.luau",
   "20-overlays.luau",
   "21-window.luau",

@@ -16,18 +16,18 @@ function ButtonControl.create(section, opts)
 	return section:_place(Theme.Size.row, "Button", function(row, self)
 		local button = Button(row, {
 			Name = "Button",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BackgroundTransparency = 0,
 			Size = UDim2.new(1, 0, 1, 0),
 			AutoButtonColor = false,
 			Selectable = true,
 		})
 		Corner(button, Theme.Radius.control)
-		local stroke = Stroke(button, Theme.Color.line, Theme.Size.hairline, 0.15)
+		local stroke = Stroke(button, "line", Theme.Size.hairline, 0.15)
 
 		local hover = New("Frame", {
 			Name = "Hover",
-			BackgroundColor3 = Theme.Color.hover,
+			Role = "hover",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 1, 0),
@@ -37,7 +37,7 @@ function ButtonControl.create(section, opts)
 		local iconOffset = 0
 		if opts.icon then
 			iconOffset = Theme.Size.iconBox + Theme.Size.iconGap
-			local icon = Icon(button, opts.icon, Theme.Color.text, Theme.Size.iconBox)
+			local icon = Icon(button, opts.icon, "text", Theme.Size.iconBox)
 			icon.root.Position = UDim2.fromOffset(Theme.Space.md, (Theme.Size.row - Theme.Size.iconBox) / 2)
 			self._icon = icon
 		end
@@ -47,22 +47,41 @@ function ButtonControl.create(section, opts)
 			Text = text,
 			TextSize = Theme.Type.body,
 			Font = Theme.Font.section,
-			TextColor3 = Theme.Color.text,
+			TextRole = "text",
 			Position = UDim2.fromOffset(Theme.Space.md + iconOffset, 0),
 			Size = UDim2.new(1, -(Theme.Space.md * 2 + iconOffset), 1, 0),
 		})
 
+		local hovered = false
+		local pressed = false
+		Paint.bind(label, "TextColor3", function()
+			if confirming then
+				return "danger"
+			end
+			if tone == "danger" then
+				return "danger"
+			end
+			if tone == "accent" then
+				return "accent"
+			end
+			return "text"
+		end)
+		Paint.bind(stroke, "Color", function()
+			if tone == "danger" then
+				return "danger"
+			end
+			return hovered and "lineStrong" or "line"
+		end)
+		Paint.bind(hover, "BackgroundColor3", function()
+			return pressed and "press" or "hover"
+		end)
 		if tone == "danger" then
-			label.TextColor3 = Theme.Color.danger
-			stroke.Color = Theme.Color.danger
 			stroke.Transparency = 0.6
-		elseif tone == "accent" then
-			label.TextColor3 = Theme.Color.accent
 		end
 
 		local sweep = New("Frame", {
 			Name = "Sweep",
-			BackgroundColor3 = Theme.Color.accent,
+			Role = "accent",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Position = UDim2.new(0, Theme.Space.md, 1, -Theme.Size.indicator),
@@ -74,9 +93,6 @@ function ButtonControl.create(section, opts)
 			confirming = false
 			confirmGeneration = confirmGeneration + 1
 			label.Text = text
-			if tone ~= "danger" then
-				label.TextColor3 = Theme.Color.text
-			end
 		end
 
 		local function sweepLoop()
@@ -115,21 +131,23 @@ function ButtonControl.create(section, opts)
 		end
 
 		self:Track(button.MouseEnter, function()
+			hovered = true
 			Anim.to(self:Key("hover"), hover, "BackgroundTransparency", 0, Theme.Motion.hover, "out")
-			stroke.Color = tone == "danger" and Theme.Color.danger or Theme.Color.lineStrong
 			stroke.Transparency = tone == "danger" and 0.35 or 0
 		end)
 		self:Track(button.MouseLeave, function()
+			hovered = false
 			Anim.to(self:Key("hover"), hover, "BackgroundTransparency", 1, Theme.Motion.hover, "in")
-			stroke.Color = tone == "danger" and Theme.Color.danger or Theme.Color.line
 			stroke.Transparency = tone == "danger" and 0.6 or 0.15
 		end)
 		self:Track(button.MouseButton1Down, function()
-			hover.BackgroundColor3 = Theme.Color.press
+			pressed = true
+			Paint.refresh()
 			Anim.to(self:Key("hover"), hover, "BackgroundTransparency", 0, Theme.Motion.press, "out")
 		end)
 		self:Track(button.MouseButton1Up, function()
-			hover.BackgroundColor3 = Theme.Color.hover
+			pressed = false
+			Paint.refresh()
 		end)
 		self:Track(button.Activated, function()
 			if opts.confirm then
@@ -142,7 +160,7 @@ function ButtonControl.create(section, opts)
 				local generation = confirmGeneration + 1
 				confirmGeneration = generation
 				label.Text = opts.confirmText or "Click again to confirm"
-				label.TextColor3 = Theme.Color.danger
+				Paint.refresh()
 				task.delay(opts.confirmWindow or 3, function()
 					if confirmGeneration == generation and confirming then
 						resetConfirm()

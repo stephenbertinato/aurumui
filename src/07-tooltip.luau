@@ -25,7 +25,7 @@ local function ensure()
 	}, playerGui)
 	Tooltip.root = New("Frame", {
 		Name = "Tooltip",
-		BackgroundColor3 = Theme.Color.bg3,
+		Role = "control",
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(0, Theme.Size.tooltip),
 		Visible = false,
@@ -33,13 +33,13 @@ local function ensure()
 		ZIndex = 5,
 	}, Tooltip.gui)
 	Corner(Tooltip.root, Theme.Radius.control)
-	Stroke(Tooltip.root, Theme.Color.line, Theme.Size.hairline, 0.2)
+	Stroke(Tooltip.root, "line", Theme.Size.hairline, 0.2)
 	Tooltip.label = Label(Tooltip.root, {
 		Name = "Text",
 		BackgroundTransparency = 1,
 		Font = Theme.Font.muted,
 		TextSize = Theme.Type.muted,
-		TextColor3 = Theme.Color.text,
+		TextRole = "text",
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Position = UDim2.fromOffset(Theme.Space.sm, 0),

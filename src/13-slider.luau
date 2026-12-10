@@ -50,13 +50,13 @@ function SliderControl.create(section, opts)
 
 		local readout = New("TextBox", {
 			Name = "Readout",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BackgroundTransparency = 0,
 			BorderSizePixel = 0,
 			Text = format(),
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.text,
+			TextRole = "text",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			ClearTextOnFocus = false,
@@ -66,7 +66,10 @@ function SliderControl.create(section, opts)
 			Size = UDim2.fromOffset(Theme.Size.keycap * 2, Theme.Size.keycap),
 		}, row)
 		Corner(readout, Theme.Radius.control)
-		local readoutStroke = Stroke(readout, Theme.Color.line, Theme.Size.hairline, 0.4)
+		local readoutStroke = Stroke(readout, "line", Theme.Size.hairline, 0.4)
+		Paint.bind(readoutStroke, "Color", function()
+			return editing and "accent" or "line"
+		end)
 
 		local track = New("Frame", {
 			Name = "Track",
@@ -78,7 +81,7 @@ function SliderControl.create(section, opts)
 
 		local rail = New("Frame", {
 			Name = "Rail",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BorderSizePixel = 0,
 			Position = UDim2.new(0, 0, 0.5, -Theme.Size.sliderTrack / 2),
 			Size = UDim2.new(1, 0, 0, Theme.Size.sliderTrack),
@@ -86,14 +89,14 @@ function SliderControl.create(section, opts)
 		Corner(rail, Theme.Radius.pill)
 		local fill = New("Frame", {
 			Name = "Fill",
-			BackgroundColor3 = Theme.Color.accent,
+			Role = "accent",
 			BorderSizePixel = 0,
 			Size = UDim2.new(0, 0, 1, 0),
 		}, rail)
 		Corner(fill, Theme.Radius.pill)
 		local knob = New("Frame", {
 			Name = "Knob",
-			BackgroundColor3 = Theme.Color.text,
+			Role = "text",
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0, 0, 0.5, 0),
@@ -101,7 +104,7 @@ function SliderControl.create(section, opts)
 			ZIndex = 2,
 		}, track)
 		Corner(knob, Theme.Radius.pill)
-		Stroke(knob, Theme.Color.bg0, Theme.Size.hairline, 0.2)
+		Stroke(knob, "window", Theme.Size.hairline, 0.2)
 
 		-- The click target covers the track band only, and sits above the knob.
 		local hit = Button(row, {
@@ -155,7 +158,6 @@ function SliderControl.create(section, opts)
 				apply(parsed, true, true)
 			end
 			readout.Text = format()
-			readout.TextColor3 = Theme.Color.text
 			readoutStroke.Transparency = 0.4
 		end
 
@@ -193,7 +195,7 @@ function SliderControl.create(section, opts)
 		end)
 		self:Track(readout.Focused, function()
 			editing = true
-			readoutStroke.Color = Theme.Color.accent
+			Paint.refresh()
 			readoutStroke.Transparency = 0
 			readout.Text = Util.formatNumber(value, 0)
 			readout:CaptureFocus()

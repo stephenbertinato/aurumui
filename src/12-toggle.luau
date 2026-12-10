@@ -19,23 +19,29 @@ function ToggleControl.create(section, opts)
 
 		local track = Button(control, {
 			Name = "Track",
-			BackgroundColor3 = value and Theme.Color.accent or Theme.Color.bg3,
+			Role = "control",
 			BackgroundTransparency = 0,
 			Size = UDim2.fromOffset(switchWidth, Theme.Size.toggleH),
 			AutoButtonColor = false,
 			Selectable = true,
 		})
 		Corner(track, Theme.Radius.pill)
-		local stroke = Stroke(track, Theme.Color.line, Theme.Size.hairline, value and 1 or 0.2)
+		local stroke = Stroke(track, "line", Theme.Size.hairline, value and 1 or 0.2)
 
 		local knob = New("Frame", {
 			Name = "Knob",
-			BackgroundColor3 = value and Theme.Color.text or Theme.Color.muted,
+			Role = "text",
 			BorderSizePixel = 0,
 			Position = UDim2.fromOffset(value and (switchWidth - Theme.Size.knob - Theme.Size.knobInset) or Theme.Size.knobInset, Theme.Size.knobInset),
 			Size = UDim2.fromOffset(Theme.Size.knob, Theme.Size.knob),
 		}, track)
 		Corner(knob, Theme.Radius.pill)
+		Paint.bind(track, "BackgroundColor3", function()
+			return value and "accent" or "control"
+		end)
+		Paint.bind(knob, "BackgroundColor3", function()
+			return value and "text" or "muted"
+		end)
 
 		-- Label column, built here so the row can use its full width when the
 		-- description is absent.
@@ -43,7 +49,7 @@ function ToggleControl.create(section, opts)
 			Name = "Label",
 			Text = opts.text or "Toggle",
 			TextSize = Theme.Type.body,
-			TextColor3 = Theme.Color.text,
+			TextRole = "text",
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Position = UDim2.fromOffset(0, (height - (opts.description and (Theme.Line.section + Theme.Line.muted) or Theme.Line.section)) / 2),
 			Size = UDim2.new(1, -(switchWidth + Theme.Space.lg), 0, Theme.Line.section),
@@ -55,7 +61,7 @@ function ToggleControl.create(section, opts)
 				Text = opts.description,
 				TextSize = Theme.Type.muted,
 				Font = Theme.Font.muted,
-				TextColor3 = Theme.Color.muted,
+				TextRole = "muted",
 				Position = UDim2.fromOffset(0, (height - (Theme.Line.section + Theme.Line.muted)) / 2 + Theme.Line.section),
 				Size = UDim2.new(1, -(switchWidth + Theme.Space.lg), 0, Theme.Line.muted),
 			})
@@ -63,9 +69,8 @@ function ToggleControl.create(section, opts)
 
 		local function render(nextValue, animate)
 			value = nextValue == true
-			track.BackgroundColor3 = value and Theme.Color.accent or Theme.Color.bg3
 			stroke.Transparency = value and 1 or 0.2
-			knob.BackgroundColor3 = value and Theme.Color.text or Theme.Color.muted
+			Paint.refresh()
 			local target = UDim2.fromOffset(
 				value and (switchWidth - Theme.Size.knob - Theme.Size.knobInset) or Theme.Size.knobInset,
 				Theme.Size.knobInset

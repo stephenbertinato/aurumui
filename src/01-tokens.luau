@@ -25,23 +25,79 @@ Theme.Motion = {
 	epsilon = 0.35,
 }
 
--- Palette ------------------------------------------------------------------
--- The only hex strings in the library. One neutral ramp (four steps), one
--- accent, and semantic colors used only for state.
-Theme.Hex = {
-	bg0 = "0E1013",
-	bg1 = "13161A",
-	bg2 = "181C21",
-	bg3 = "20252B",
-	line = "2A3038",
-	lineSoft = "23282F",
-	text = "E9EBEE",
-	muted = "A0A8B3",
-	accent = "D6A44C",
-	onAccent = "0E1013",
-	success = "55B77F",
-	warning = "DDA34C",
-	danger = "E2776E",
+-- Themes ------------------------------------------------------------------
+-- Components read ROLES from Theme.Color. Raw hex values exist only in the
+-- theme definitions below, and tools/contrast.luau checks every theme.
+Theme.ThemeNames = { "dark", "light", "ember" }
+Theme.Name = "dark"
+
+-- Every theme must define every role. The gate and the theme test both check
+-- this list, so a missing role fails the build instead of painting magenta.
+Theme.Roles = {
+	"window", "sidebar", "card", "panel", "control", "field",
+	"line", "lineStrong", "lineSoft",
+	"text", "muted", "placeholder",
+	"accent", "onAccent", "success", "warning", "danger",
+}
+
+Theme.Definitions = {
+	dark = {
+		window = "0E1013",
+		sidebar = "13161A",
+		card = "181C21",
+		panel = "13161A",
+		control = "20252B",
+		field = "20252B",
+		line = "2A3038",
+		lineStrong = "3A434D",
+		lineSoft = "23282F",
+		text = "E9EBEE",
+		muted = "A0A8B3",
+		placeholder = "8C95A2",
+		accent = "D6A44C",
+		onAccent = "0E1013",
+		success = "55B77F",
+		warning = "DDA34C",
+		danger = "E2776E",
+	},
+	light = {
+		window = "F5F6F8",
+		sidebar = "ECEFF3",
+		card = "FFFFFF",
+		panel = "ECEFF3",
+		control = "E7EBF0",
+		field = "F2F4F7",
+		line = "D2D8E0",
+		lineStrong = "B9C2CD",
+		lineSoft = "E4E8EE",
+		text = "16191E",
+		muted = "5C6572",
+		placeholder = "5F6874",
+		accent = "8A610F",
+		onAccent = "FFFFFF",
+		success = "256B43",
+		warning = "8C5A00",
+		danger = "B03A2F",
+	},
+	ember = {
+		window = "14100D",
+		sidebar = "1A1512",
+		card = "201A16",
+		panel = "1A1512",
+		control = "28211B",
+		field = "28211B",
+		line = "3A2F26",
+		lineStrong = "4A3C31",
+		lineSoft = "2B231D",
+		text = "F3ECE4",
+		muted = "B4A69A",
+		placeholder = "A09386",
+		accent = "E08B5A",
+		onAccent = "1A120C",
+		success = "74C08F",
+		warning = "E5B45F",
+		danger = "EF8479",
+	},
 }
 
 local function hexColor(value)
@@ -52,30 +108,64 @@ local function hexColor(value)
 	)
 end
 
-Theme.Color = {
-	bg0 = hexColor(Theme.Hex.bg0),
-	bg1 = hexColor(Theme.Hex.bg1),
-	bg2 = hexColor(Theme.Hex.bg2),
-	bg3 = hexColor(Theme.Hex.bg3),
-	line = hexColor(Theme.Hex.line),
-	lineSoft = hexColor(Theme.Hex.lineSoft),
-	text = hexColor(Theme.Hex.text),
-	muted = hexColor(Theme.Hex.muted),
-	accent = hexColor(Theme.Hex.accent),
-	onAccent = hexColor(Theme.Hex.onAccent),
-	success = hexColor(Theme.Hex.success),
-	warning = hexColor(Theme.Hex.warning),
-	danger = hexColor(Theme.Hex.danger),
-	white = Color3.new(1, 1, 1),
-	black = Color3.new(0, 0, 0),
-	transparent = Color3.fromRGB(0, 0, 0),
-}
+Theme.Color = {}
 
--- Derived fills. Mixed at load, never written as new hex values.
-Theme.Color.hover = Theme.Color.bg3:Lerp(Theme.Color.text, 0.07)
-Theme.Color.press = Theme.Color.bg3:Lerp(Theme.Color.text, 0.12)
-Theme.Color.field = Theme.Color.bg3
-Theme.Color.panel = Theme.Color.bg1
+local built = {}
+
+local function buildTheme(definition)
+	local colors = {}
+	for _, role in ipairs(Theme.Roles) do
+		local hex = definition[role]
+		if type(hex) ~= "string" then
+			warn("[AurumUI] theme is missing the role: " .. role)
+		else
+			colors[role] = hexColor(hex)
+		end
+	end
+	-- Derived fills stay inside the active theme. Never new hex values.
+	colors.hover = colors.control:Lerp(colors.text, 0.07)
+	colors.press = colors.control:Lerp(colors.text, 0.12)
+	colors.white = Color3.new(1, 1, 1)
+	colors.black = Color3.new(0, 0, 0)
+	colors.transparent = Color3.fromRGB(0, 0, 0)
+	return colors
+end
+
+-- The one function that swaps a theme. Paint.refresh() repaints every live
+-- instance that registered a role, so windows are never rebuilt.
+function Theme.apply(name)
+	if Theme.Definitions[name] == nil then
+		return false, "unknown theme"
+	end
+	if built[name] == nil then
+		built[name] = buildTheme(Theme.Definitions[name])
+	end
+	local colors = built[name]
+	for key in pairs(Theme.Color) do
+		Theme.Color[key] = nil
+	end
+	for key, value in pairs(colors) do
+		Theme.Color[key] = value
+	end
+	Theme.Name = name
+	if Paint then
+		Paint.refresh()
+	end
+	return true
+end
+
+-- Colours for one theme without switching to it. Used by the audit and gate.
+function Theme.colorsFor(name)
+	if Theme.Definitions[name] == nil then
+		return nil
+	end
+	if built[name] == nil then
+		built[name] = buildTheme(Theme.Definitions[name])
+	end
+	return built[name]
+end
+
+Theme.apply("dark")
 
 -- Spacing ------------------------------------------------------------------
 -- The only gaps and paddings the library may use.
@@ -228,17 +318,20 @@ Theme.Size = {
 -- Text colors on the neutral ramp. Used for contrast auditing and for the
 -- documented rule that a label never borrows a fill color.
 Theme.TextPairs = {
-	{ name = "body on window", fg = "text", bg = "bg0", min = 4.5 },
-	{ name = "body on sidebar", fg = "text", bg = "bg1", min = 4.5 },
-	{ name = "body on card", fg = "text", bg = "bg2", min = 4.5 },
-	{ name = "body on control", fg = "text", bg = "bg3", min = 4.5 },
-	{ name = "muted on window", fg = "muted", bg = "bg0", min = 4.5 },
-	{ name = "muted on sidebar", fg = "muted", bg = "bg1", min = 4.5 },
-	{ name = "muted on card", fg = "muted", bg = "bg2", min = 4.5 },
-	{ name = "muted on control", fg = "muted", bg = "bg3", min = 4.5 },
-	{ name = "accent label on card", fg = "accent", bg = "bg2", min = 4.5 },
-	{ name = "success on card", fg = "success", bg = "bg2", min = 4.5 },
-	{ name = "warning on card", fg = "warning", bg = "bg2", min = 4.5 },
-	{ name = "danger on card", fg = "danger", bg = "bg2", min = 4.5 },
+	{ name = "body on window", fg = "text", bg = "window", min = 4.5 },
+	{ name = "body on sidebar", fg = "text", bg = "sidebar", min = 4.5 },
+	{ name = "body on card", fg = "text", bg = "card", min = 4.5 },
+	{ name = "body on control", fg = "text", bg = "control", min = 4.5 },
+	{ name = "muted on window", fg = "muted", bg = "window", min = 4.5 },
+	{ name = "muted on sidebar", fg = "muted", bg = "sidebar", min = 4.5 },
+	{ name = "muted on card", fg = "muted", bg = "card", min = 4.5 },
+	{ name = "muted on control", fg = "muted", bg = "control", min = 4.5 },
+	{ name = "muted on field", fg = "muted", bg = "field", min = 4.5 },
+	{ name = "placeholder on field", fg = "placeholder", bg = "field", min = 4.5 },
+	{ name = "accent label on card", fg = "accent", bg = "card", min = 4.5 },
+	{ name = "accent on control", fg = "accent", bg = "control", min = 4.5 },
+	{ name = "success on card", fg = "success", bg = "card", min = 4.5 },
+	{ name = "warning on card", fg = "warning", bg = "card", min = 4.5 },
+	{ name = "danger on card", fg = "danger", bg = "card", min = 4.5 },
 	{ name = "label on accent fill", fg = "onAccent", bg = "accent", min = 4.5 },
 }

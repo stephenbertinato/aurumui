@@ -1,15 +1,39 @@
 -- Instance helpers. Creation is explicit: properties are set before the
 -- parent, so nothing is measured or laid out twice.
+--
+-- Colours are never passed as Color3 at call sites. A table can pass Role,
+-- TextRole, PlaceholderRole, ImageRole or ScrollRole, and the binding is
+-- registered with Paint so a theme swap repaints the instance in place.
+
+local ROLE_PROPS = {
+	Role = "BackgroundColor3",
+	TextRole = "TextColor3",
+	PlaceholderRole = "PlaceholderColor3",
+	ImageRole = "ImageColor3",
+	ScrollRole = "ScrollBarImageColor3",
+}
 
 local function New(class, props, parent)
 	local instance = Instance.new(class)
+	local bindings = nil
 	if props then
 		for key, value in next, props do
-			instance[key] = value
+			local property = ROLE_PROPS[key]
+			if property then
+				bindings = bindings or {}
+				table.insert(bindings, { prop = property, role = value })
+			else
+				instance[key] = value
+			end
 		end
 	end
 	if parent then
 		instance.Parent = parent
+	end
+	if bindings then
+		for _, entry in ipairs(bindings) do
+			Paint.bind(instance, entry.prop, entry.role)
+		end
 	end
 	return instance
 end
@@ -18,14 +42,21 @@ local function Corner(instance, radius)
 	return New("UICorner", { CornerRadius = UDim.new(0, radius) }, instance)
 end
 
+-- `color` is a palette role string, or a Color3 for a fixed color (the white
+-- colour-picker cursor, for example).
 local function Stroke(instance, color, thickness, transparency)
-	return New("UIStroke", {
-		Color = color,
+	local stroke = New("UIStroke", {
 		Thickness = thickness,
 		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	}, instance)
+	if type(color) == "string" then
+		Paint.bind(stroke, "Color", color)
+	else
+		stroke.Color = color
+	end
+	return stroke
 end
 
 local function Pad(instance, top, right, bottom, left)
@@ -50,23 +81,33 @@ end
 -- A text label with the library's defaults: no background, one line,
 -- truncated rather than allowed to spill, vertically centred.
 local function Label(parent, props)
+	local role = props.TextRole or "text"
+	local explicit = props.TextColor3
 	local defaults = {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Font = Theme.Font.body,
-		TextColor3 = Theme.Color.text,
+		TextColor3 = explicit or Theme.Color[role],
 		TextSize = Theme.Type.body,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	}
 	for key, value in next, props do
-		defaults[key] = value
+		if key ~= "TextRole" then
+			defaults[key] = value
+		end
 	end
-	return New("TextLabel", defaults, parent)
+	local label = New("TextLabel", defaults, parent)
+	if not explicit then
+		Paint.bind(label, "TextColor3", role)
+	end
+	return label
 end
 
 local function Button(parent, props)
+	local role = props.TextRole or "text"
+	local explicit = props.TextColor3
 	local defaults = {
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
@@ -74,12 +115,17 @@ local function Button(parent, props)
 		Font = Theme.Font.body,
 		Text = "",
 		TextSize = Theme.Type.body,
-		TextColor3 = Theme.Color.text,
+		TextColor3 = explicit or Theme.Color[role],
 		Selectable = false,
 	}
 	for key, value in next, props do
-		defaults[key] = value
+		if key ~= "TextRole" then
+			defaults[key] = value
+		end
 	end
-	return New("TextButton", defaults, parent)
+	local button = New("TextButton", defaults, parent)
+	if not explicit then
+		Paint.bind(button, "TextColor3", role)
+	end
+	return button
 end
-

@@ -11,7 +11,8 @@ function Primitives.Label(section, opts)
 			Name = "Text",
 			Text = value,
 			TextSize = opts.size or Theme.Type.body,
-			TextColor3 = opts.color or Theme.Color[opts.tone or "text"] or Theme.Color.text,
+			TextColor3 = opts.color,
+			TextRole = (not opts.color) and (opts.tone or "text") or nil,
 			Font = opts.font or (opts.muted and Theme.Font.muted or Theme.Font.body),
 			Size = UDim2.new(1, 0, 1, 0),
 		})
@@ -34,7 +35,7 @@ function Primitives.Paragraph(section, opts)
 			Name = "Text",
 			Text = value,
 			TextSize = Theme.Type.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			Font = Theme.Font.muted,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
@@ -55,7 +56,7 @@ function Primitives.Divider(section)
 	return section:_place(Theme.Space.xs, "Divider", function(row, component)
 		New("Frame", {
 			Name = "Divider",
-			BackgroundColor3 = Theme.Color.lineSoft,
+			Role = "lineSoft",
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 0, 0.5, 0),
@@ -67,11 +68,11 @@ function Primitives.Divider(section)
 	end)
 end
 
-local function toneColor(tone)
+local function toneRole(tone)
 	if tone == "success" or tone == "warning" or tone == "danger" or tone == "accent" then
-		return Theme.Color[tone]
+		return tone
 	end
-	return Theme.Color.muted
+	return "muted"
 end
 
 function Primitives.Badge(section, opts)
@@ -92,18 +93,18 @@ function Primitives.Badge(section, opts)
 			})
 			local pill = New("Frame", {
 				Name = "Pill",
-				BackgroundColor3 = Theme.Color.bg3,
+				Role = "control",
 				BorderSizePixel = 0,
 				Size = UDim2.fromOffset(0, Theme.Size.badge),
 				Position = UDim2.new(1, 0, 0, (Theme.Space.xxl - Theme.Space.xs - Theme.Size.badge) / 2),
 			}, row)
 			Corner(pill, Theme.Radius.pill)
 			pill.AnchorPoint = Vector2.new(1, 0)
-			Stroke(pill, Theme.Color.line, Theme.Size.hairline, 0.4)
+			Stroke(pill, "line", Theme.Size.hairline, 0.4)
 
 			local dot = New("Frame", {
 				Name = "Tone",
-				BackgroundColor3 = toneColor(tone),
+				Role = toneRole(tone),
 				BorderSizePixel = 0,
 				Size = UDim2.fromOffset(Theme.Space.sm - Theme.Space.xs, Theme.Space.sm - Theme.Space.xs),
 				Position = UDim2.new(0, Theme.Space.sm, 0.5, 0),
@@ -115,7 +116,7 @@ function Primitives.Badge(section, opts)
 				Text = value,
 				TextSize = Theme.Type.muted,
 				Font = Theme.Font.muted,
-				TextColor3 = toneColor(tone),
+				TextRole = toneRole(tone),
 				Position = UDim2.fromOffset(Theme.Space.sm + Theme.Space.sm, 0),
 				Size = UDim2.new(1, -(Theme.Space.sm * 3), 1, 0),
 			})
@@ -135,10 +136,15 @@ function Primitives.Badge(section, opts)
 			component._get = function()
 				return value
 			end
+			Paint.bind(dot, "BackgroundColor3", function()
+				return toneRole(tone)
+			end)
+			Paint.bind(pillLabel, "TextColor3", function()
+				return toneRole(tone)
+			end)
 			component.SetTone = function(_, nextTone)
 				tone = nextTone or "neutral"
-				dot.BackgroundColor3 = toneColor(tone)
-				pillLabel.TextColor3 = toneColor(tone)
+				Paint.refresh()
 			end
 		end
 	)
@@ -170,14 +176,14 @@ function Primitives.Progress(section, opts)
 			Text = formatText(),
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Position = UDim2.new(1, -Theme.Space.xxl * 3, 0, 0),
 			Size = UDim2.fromOffset(Theme.Space.xxl * 3, Theme.Line.body),
 		})
 		local track = New("Frame", {
 			Name = "Track",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BorderSizePixel = 0,
 			Position = UDim2.fromOffset(0, Theme.Space.xl + Theme.Space.sm),
 			Size = UDim2.new(1, 0, 0, Theme.Size.progressBar),
@@ -186,7 +192,7 @@ function Primitives.Progress(section, opts)
 		Corner(track, Theme.Radius.pill)
 		local fill = New("Frame", {
 			Name = "Fill",
-			BackgroundColor3 = Theme.Color.accent,
+			Role = "accent",
 			BorderSizePixel = 0,
 			Size = UDim2.new(value, 0, 1, 0),
 		}, track)
@@ -226,7 +232,7 @@ function Primitives.Empty(section, opts)
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 1, 0),
 		}, row)
-		local icon = Icon(box, "info", Theme.Color.muted, Theme.Size.iconBox)
+		local icon = Icon(box, "info", "muted", Theme.Size.iconBox)
 		icon.root.Position = UDim2.new(0.5, -Theme.Size.iconBox / 2, 0, Theme.Space.sm)
 		local titleLabel = Label(box, {
 			Name = "Title",
@@ -241,7 +247,7 @@ function Primitives.Empty(section, opts)
 			Text = text,
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Position = UDim2.fromOffset(0, Theme.Space.xxl + Theme.Space.sm + Theme.Line.body + Theme.Space.xs),
 			Size = UDim2.new(1, 0, 0, Theme.Line.muted),
@@ -273,12 +279,12 @@ function Primitives.Loading(section, opts)
 			Text = labelText,
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			Size = UDim2.new(1, 0, 0, Theme.Line.body),
 		})
 		local track = New("Frame", {
 			Name = "Track",
-			BackgroundColor3 = Theme.Color.bg3,
+			Role = "control",
 			BorderSizePixel = 0,
 			Position = UDim2.fromOffset(0, Theme.Line.body + Theme.Space.sm),
 			Size = UDim2.new(1, 0, 0, Theme.Size.indicator),
@@ -287,7 +293,7 @@ function Primitives.Loading(section, opts)
 		Corner(track, Theme.Radius.pill)
 		local fill = New("Frame", {
 			Name = "Sweep",
-			BackgroundColor3 = Theme.Color.accent,
+			Role = "accent",
 			BorderSizePixel = 0,
 			Size = UDim2.new(0.4, 0, 1, 0),
 			Position = UDim2.new(-0.4, 0, 0, 0),
@@ -334,7 +340,7 @@ function Primitives.Tooltip(section, opts)
 			TextSize = Theme.Type.body,
 			Size = UDim2.new(1, -(Theme.Size.iconBox + Theme.Space.sm), 0, Theme.Size.field),
 		})
-		local icon = Icon(row, "info", Theme.Color.muted, Theme.Size.iconBox)
+		local icon = Icon(row, "info", "muted", Theme.Size.iconBox)
 		icon.root.Position = UDim2.new(1, -Theme.Size.iconBox, 0, (Theme.Size.field - Theme.Size.iconBox) / 2)
 
 		self._set = function(_, nextText)
@@ -346,10 +352,10 @@ function Primitives.Tooltip(section, opts)
 			return text
 		end
 		label.MouseEnter:Connect(function()
-			icon.tint(Theme.Color.text)
+			icon.tint("text")
 		end)
 		label.MouseLeave:Connect(function()
-			icon.tint(Theme.Color.muted)
+			icon.tint("muted")
 		end)
 	end)
 	component:SetTooltip(text)
@@ -364,7 +370,7 @@ function Primitives.Search(section, opts)
 	component = section:_place(Theme.Size.field, "Search", function(row, self)
 		local field, stroke = Row.field(row, { name = "SearchField" })
 		field.Size = UDim2.new(1, 0, 1, 0)
-		local searchIcon = Icon(field, "search", Theme.Color.muted, Theme.Size.iconBox)
+		local searchIcon = Icon(field, "search", "muted", Theme.Size.iconBox)
 		searchIcon.root.Position = UDim2.fromOffset(0, (Theme.Size.field - Theme.Size.iconBox) / 2)
 
 		local box = New("TextBox", {
@@ -373,8 +379,8 @@ function Primitives.Search(section, opts)
 			BorderSizePixel = 0,
 			Text = query,
 			PlaceholderText = opts.placeholder or "Search",
-			PlaceholderColor3 = Theme.Color.muted,
-			TextColor3 = Theme.Color.text,
+			PlaceholderRole = "muted",
+			TextRole = "text",
 			TextSize = Theme.Type.body,
 			Font = Theme.Font.body,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -391,7 +397,7 @@ function Primitives.Search(section, opts)
 			Position = UDim2.new(1, -Theme.Size.close, 0, 0),
 			Visible = #query > 0,
 		})
-		local clearIcon = Icon(clear, "close", Theme.Color.muted, Theme.Size.iconBox - Theme.Space.xs)
+		local clearIcon = Icon(clear, "x", "muted", Theme.Size.iconBox - Theme.Space.xs)
 		clearIcon.root.Position = UDim2.fromOffset((Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2, (Theme.Size.field - (Theme.Size.iconBox - Theme.Space.xs)) / 2)
 
 		local function apply(nextQuery, emit)
@@ -408,12 +414,18 @@ function Primitives.Search(section, opts)
 				apply(box.Text, true)
 			end
 		end)
+		local focused = false
+		Paint.bind(stroke, "Color", function()
+			return focused and "accent" or "line"
+		end)
 		self:Track(box.Focused, function()
-			stroke.Color = Theme.Color.accent
+			focused = true
+			Paint.refresh()
 			Anim.to(self:Key("focus"), stroke, "Transparency", 0, Theme.Motion.hover, "out")
 		end)
 		self:Track(box.FocusLost, function()
-			stroke.Color = Theme.Color.line
+			focused = false
+			Paint.refresh()
 		end)
 		self:Track(clear.Activated, function()
 			apply("", true)
@@ -421,7 +433,7 @@ function Primitives.Search(section, opts)
 		end)
 
 		self._set = function(_, nextQuery)
-			apply(nextQuery, false)
+			apply(nextQuery, true)
 		end
 		self._get = function()
 			return query

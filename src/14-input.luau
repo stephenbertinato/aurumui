@@ -25,7 +25,7 @@ function InputControl.create(section, opts)
 				Text = opts.description,
 				TextSize = Theme.Type.muted,
 				Font = Theme.Font.muted,
-				TextColor3 = Theme.Color.muted,
+				TextRole = "muted",
 				Position = UDim2.fromOffset(0, Theme.Space.sm + Theme.Line.section),
 				Size = UDim2.new(1, -(Theme.Size.control + Theme.Space.lg), 0, Theme.Line.muted),
 			})
@@ -41,8 +41,8 @@ function InputControl.create(section, opts)
 			BorderSizePixel = 0,
 			Text = value,
 			PlaceholderText = opts.placeholder or "",
-			PlaceholderColor3 = Theme.Color.muted,
-			TextColor3 = Theme.Color.text,
+			PlaceholderRole = "muted",
+			TextRole = "text",
 			TextSize = Theme.Type.body,
 			Font = Theme.Font.body,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -57,26 +57,33 @@ function InputControl.create(section, opts)
 			Text = "",
 			TextSize = Theme.Type.muted,
 			Font = Theme.Font.muted,
-			TextColor3 = Theme.Color.danger,
+			TextRole = "danger",
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Position = UDim2.new(1, -Theme.Size.control, 0, Theme.Space.sm + Theme.Size.field + Theme.Space.xs),
 			Size = UDim2.fromOffset(Theme.Size.control, Theme.Line.muted),
 			Visible = false,
 		})
 
+		local focused = false
+		Paint.bind(stroke, "Color", function()
+			if errorText then
+				return "danger"
+			end
+			return focused and "accent" or "line"
+		end)
+
 		local function renderError(message)
 			errorText = message
 			if message then
 				errorLabel.Text = message
 				errorLabel.Visible = true
-				stroke.Color = Theme.Color.danger
 				stroke.Transparency = 0.15
 			else
 				errorLabel.Visible = false
 				errorLabel.Text = ""
-				stroke.Color = Theme.Color.line
 				stroke.Transparency = 0.1
 			end
+			Paint.refresh()
 		end
 
 		local function validate(candidate, emit)
@@ -107,10 +114,15 @@ function InputControl.create(section, opts)
 		end
 
 		self:Track(box.Focused, function()
-			stroke.Color = Theme.Color.accent
+			focused = true
+			Paint.refresh()
 			stroke.Transparency = 0
 		end)
-		self:Track(box.FocusLost, commit)
+		self:Track(box.FocusLost, function()
+			focused = false
+			commit()
+			Paint.refresh()
+		end)
 		self:Track(box:GetPropertyChangedSignal("Text"), function()
 			if errorText then
 				renderError(nil)

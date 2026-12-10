@@ -29,14 +29,14 @@ function TableControl.create(section, opts)
 	return section:_place(totalHeight, "Table", function(row, self)
 		local header = New("Frame", {
 			Name = "Header",
-			BackgroundColor3 = Theme.Color.bg1,
+			Role = "sidebar",
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, Theme.Size.tableHeader),
 		}, row)
 		Corner(header, Theme.Radius.inner)
 		New("Frame", {
 			Name = "Hairline",
-			BackgroundColor3 = Theme.Color.lineSoft,
+			Role = "lineSoft",
 			BorderSizePixel = 0,
 			Position = UDim2.new(0, 0, 1, -Theme.Size.hairline),
 			Size = UDim2.new(1, 0, 0, Theme.Size.hairline),
@@ -50,7 +50,7 @@ function TableControl.create(section, opts)
 			Size = UDim2.new(1, 0, 0, Theme.Size.tableRow * bodyRows),
 			CanvasSize = UDim2.fromOffset(0, Theme.Size.tableRow * #rows),
 			ScrollBarThickness = Theme.Size.scrollbar,
-			ScrollBarImageColor3 = Theme.Color.line,
+			ScrollRole = "line",
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			ElasticBehavior = Enum.ElasticBehavior.Never,
 		}, row)
@@ -83,7 +83,7 @@ function TableControl.create(section, opts)
 					Text = cells[column] or "",
 					TextSize = Theme.Type.muted,
 					Font = Theme.Font.muted,
-					TextColor3 = Theme.Color.muted,
+					TextRole = "muted",
 					Position = UDim2.fromOffset(Theme.Space.sm, 0),
 					Size = UDim2.new(1, -(Theme.Space.sm * 2), 1, 0),
 				})
@@ -108,7 +108,7 @@ function TableControl.create(section, opts)
 					Text = column.label or column.key or "",
 					TextSize = Theme.Type.muted,
 					Font = Theme.Font.section,
-					TextColor3 = Theme.Color.muted,
+					TextRole = "muted",
 					Position = UDim2.fromOffset(Theme.Space.sm, 0),
 					Size = UDim2.new(1, -(Theme.Space.sm * 2), 1, 0),
 				})
@@ -125,7 +125,7 @@ function TableControl.create(section, opts)
 			for index, data in ipairs(rows) do
 				local rowButton = Button(body, {
 					Name = "Row" .. index,
-					BackgroundColor3 = Theme.Color.bg3,
+					Role = "control",
 					BackgroundTransparency = 1,
 					Size = UDim2.new(1, 0, 0, Theme.Size.tableRow),
 					AutoButtonColor = false,
@@ -135,7 +135,7 @@ function TableControl.create(section, opts)
 				placeCells(rowButton, data, Theme.Size.tableRow)
 				local hover = New("Frame", {
 					Name = "Hover",
-					BackgroundColor3 = Theme.Color.hover,
+					Role = "hover",
 					BackgroundTransparency = 1,
 					BorderSizePixel = 0,
 					Size = UDim2.new(1, 0, 1, 0),

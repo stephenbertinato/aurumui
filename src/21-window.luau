@@ -10,52 +10,7 @@ Window.__index = Window
 local Tab = {}
 Tab.__index = Tab
 
-local STATE_FILE = "aurumui_state.json"
-local MemoryState = {}
 local windowSequence = 0
-
-local function stateKey(title)
-	return tostring(title or "Window")
-end
-
-local function readState(title)
-	local key = stateKey(title)
-	local text = Util.readFile(STATE_FILE)
-	if text then
-		local ok, decoded = pcall(function()
-			return Util.service("HttpService"):JSONDecode(text)
-		end)
-		if ok and type(decoded) == "table" and type(decoded[key]) == "table" then
-			return decoded[key]
-		end
-	end
-	return MemoryState[key]
-end
-
-local function writeState(title, value)
-	local key = stateKey(title)
-	MemoryState[key] = value
-	if not Util.hasFileApi() then
-		return
-	end
-	local all = {}
-	local text = Util.readFile(STATE_FILE)
-	if text then
-		local ok, decoded = pcall(function()
-			return Util.service("HttpService"):JSONDecode(text)
-		end)
-		if ok and type(decoded) == "table" then
-			all = decoded
-		end
-	end
-	all[key] = value
-	local encodedOk, encoded = pcall(function()
-		return Util.service("HttpService"):JSONEncode(all)
-	end)
-	if encodedOk and type(encoded) == "string" then
-		Util.writeFile(STATE_FILE, encoded)
-	end
-end
 
 local function titleButton(parent, iconName, x, onClick)
 	local button = Button(parent, {
@@ -67,13 +22,13 @@ local function titleButton(parent, iconName, x, onClick)
 	})
 	local hover = New("Frame", {
 		Name = "Hover",
-		BackgroundColor3 = Theme.Color.hover,
+		Role = "hover",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 	}, button)
 	Corner(hover, Theme.Radius.inner)
-	local icon = Icon(button, iconName, Theme.Color.muted, Theme.Size.iconBox - Theme.Space.xs)
+	local icon = Icon(button, iconName, "muted", Theme.Size.iconBox - Theme.Space.xs)
 	icon.root.Position = UDim2.fromOffset(
 		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2,
 		(Theme.Size.close - (Theme.Size.iconBox - Theme.Space.xs)) / 2
@@ -81,11 +36,11 @@ local function titleButton(parent, iconName, x, onClick)
 	button.Activated:Connect(onClick)
 	button.MouseEnter:Connect(function()
 		Anim.to("title:" .. iconName .. ":hover", hover, "BackgroundTransparency", 0, Theme.Motion.hover, "out")
-		icon.tint(Theme.Color.text)
+		icon.tint("text")
 	end)
 	button.MouseLeave:Connect(function()
 		Anim.to("title:" .. iconName .. ":hover", hover, "BackgroundTransparency", 1, Theme.Motion.hover, "in")
-		icon.tint(Theme.Color.muted)
+		icon.tint("muted")
 	end)
 	return button, icon
 end
@@ -121,7 +76,9 @@ function Window.new(config)
 		self._maxH = maximum.Y
 	end
 
-	local state = readState(config.title or "Window") or {}
+	local title = tostring(config.title or "Window")
+	Config.attach(self, title)
+	local state = Config.windowState(title)
 	local viewport = Util.viewport()
 	local width = Util.clamp(tonumber(state.w) or config.width or Theme.Size.windowW, self._minW, self._maxW)
 	local height = Util.clamp(tonumber(state.h) or config.height or Theme.Size.windowH, self._minH, self._maxH)
@@ -136,6 +93,8 @@ function Window.new(config)
 	self._height = height
 	self._x = x
 	self._y = y
+	self._defaultX = x
+	self._defaultY = y
 
 	local playerGui = Util.service("Players").LocalPlayer:WaitForChild("PlayerGui")
 	self._gui = New("ScreenGui", {
@@ -148,7 +107,7 @@ function Window.new(config)
 
 	self._root = New("CanvasGroup", {
 		Name = "Window",
-		BackgroundColor3 = Theme.Color.bg0,
+		Role = "window",
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(x, y),
 		Size = UDim2.fromOffset(width, height),
@@ -156,18 +115,18 @@ function Window.new(config)
 		ClipsDescendants = true,
 	}, self._gui)
 	Corner(self._root, Theme.Size.windowRadius)
-	Stroke(self._root, Theme.Color.line, Theme.Size.hairline, 0.15)
+	Stroke(self._root, "line", Theme.Size.hairline, 0.15)
 
 	-- Titlebar ---------------------------------------------------------------
 	local titlebar = New("Frame", {
 		Name = "Titlebar",
-		BackgroundColor3 = Theme.Color.bg1,
+		Role = "sidebar",
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, Theme.Size.titlebar),
 	}, self._root)
 	New("Frame", {
 		Name = "TitlebarLine",
-		BackgroundColor3 = Theme.Color.lineSoft,
+		Role = "lineSoft",
 		BorderSizePixel = 0,
 		Position = UDim2.new(0, 0, 1, -Theme.Size.hairline),
 		Size = UDim2.new(1, 0, 0, Theme.Size.hairline),
@@ -182,7 +141,7 @@ function Window.new(config)
 	})
 	New("Frame", {
 		Name = "BrandDot",
-		BackgroundColor3 = Theme.Color.accent,
+		Role = "accent",
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, Theme.Space.lg, 0.5, 0),
@@ -197,10 +156,10 @@ function Window.new(config)
 		Size = UDim2.new(1, -(Theme.Space.lg * 2 + Theme.Space.sm), 1, 0),
 	})
 
-	titleButton(titlebar, "close", -Theme.Space.md - Theme.Size.close, function()
+	titleButton(titlebar, "x", -Theme.Space.md - Theme.Size.close, function()
 		self:Destroy()
 	end)
-	local collapseIcon = select(2, titleButton(titlebar, "chevronDown", -Theme.Space.md - Theme.Size.close - Theme.Space.sm - Theme.Size.close, function()
+	local collapseIcon = select(2, titleButton(titlebar, "chevron-down", -Theme.Space.md - Theme.Size.close - Theme.Space.sm - Theme.Size.close, function()
 		self:SetCollapsed(not self._collapsed)
 	end))
 	self._collapseIcon = collapseIcon
@@ -208,14 +167,14 @@ function Window.new(config)
 	-- Sidebar ----------------------------------------------------------------
 	local sidebar = New("Frame", {
 		Name = "Sidebar",
-		BackgroundColor3 = Theme.Color.bg1,
+		Role = "sidebar",
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(0, Theme.Size.titlebar),
 		Size = UDim2.new(0, Theme.Size.sidebar, 1, -Theme.Size.titlebar),
 	}, self._root)
 	New("Frame", {
 		Name = "SidebarLine",
-		BackgroundColor3 = Theme.Color.lineSoft,
+		Role = "lineSoft",
 		BorderSizePixel = 0,
 		Position = UDim2.new(1, -Theme.Size.hairline, 0, 0),
 		Size = UDim2.new(0, Theme.Size.hairline, 1, 0),
@@ -232,7 +191,7 @@ function Window.new(config)
 		Text = "AurumUI",
 		TextSize = Theme.Type.section,
 		Font = Theme.Font.title,
-		TextColor3 = Theme.Color.text,
+		TextRole = "text",
 		Position = UDim2.fromOffset(Theme.Space.lg, Theme.Space.md),
 		Size = UDim2.new(1, -(Theme.Space.lg * 2), 0, Theme.Line.section),
 	})
@@ -241,7 +200,7 @@ function Window.new(config)
 		Text = config.subtitle or "Miner's Haven",
 		TextSize = Theme.Type.muted,
 		Font = Theme.Font.muted,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		Position = UDim2.fromOffset(Theme.Space.lg, Theme.Space.md + Theme.Line.section + Theme.Space.xs),
 		Size = UDim2.new(1, -(Theme.Space.lg * 2), 0, Theme.Line.muted),
 	})
@@ -257,7 +216,7 @@ function Window.new(config)
 
 	self._indicator = New("Frame", {
 		Name = "TabIndicator",
-		BackgroundColor3 = Theme.Color.accent,
+		Role = "accent",
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(0, Theme.Size.brand + Theme.Space.sm),
 		Size = UDim2.fromOffset(Theme.Size.indicator, Theme.Space.xl - Theme.Space.xs),
@@ -270,7 +229,7 @@ function Window.new(config)
 		Text = "v" .. AURUM_VERSION,
 		TextSize = Theme.Type.muted,
 		Font = Theme.Font.muted,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, Theme.Space.lg, 1, -Theme.Space.lg),
 		Size = UDim2.new(1, -(Theme.Space.lg * 2), 0, Theme.Line.muted),
@@ -293,7 +252,7 @@ function Window.new(config)
 		AutoButtonColor = false,
 		Active = true,
 	})
-	local gripIcon = Icon(grip, "grip", Theme.Color.muted, Theme.Size.iconBox)
+	local gripIcon = Icon(grip, "grip-vertical", "muted", Theme.Size.iconBox)
 	gripIcon.root.Position = UDim2.fromOffset(
 		(Theme.Space.xxl - Theme.Size.iconBox) / 2 + Theme.Space.xs,
 		(Theme.Space.xxl - Theme.Size.iconBox) / 2 + Theme.Space.xs
@@ -370,6 +329,20 @@ function Window.new(config)
 		self:SetVisible(not self:IsVisible())
 	end)
 
+	if state.collapsed == true then
+		self._collapsed = true
+		self._root.Size = UDim2.fromOffset(self._width, Theme.Size.titlebar)
+		self._collapseIcon.root.Rotation = 180
+		local sidebarNode = self._root:FindFirstChild("Sidebar")
+		local contentNode = self._root:FindFirstChild("Content")
+		if sidebarNode then
+			sidebarNode.Visible = false
+		end
+		if contentNode then
+			contentNode.Visible = false
+		end
+	end
+
 	-- Show -------------------------------------------------------------------
 	self._root.Position = UDim2.fromOffset(x, y + Theme.Space.sm)
 	Anim.to(self._prefix .. "open", self._root, "GroupTransparency", 0, Theme.Motion.open, "out")
@@ -415,7 +388,7 @@ function Window:_setSize(width, height)
 end
 
 function Window:_save()
-	writeState(self._config.title or "Window", {
+	Config.setWindow(self, {
 		x = Util.round(self._x),
 		y = Util.round(self._y),
 		w = Util.round(self._width),
@@ -424,11 +397,20 @@ function Window:_save()
 	})
 end
 
+function Window:SetPosition(x, y)
+	self:_setPosition(tonumber(x) or self._x, tonumber(y) or self._y)
+	self:_save()
+	return self
+end
+
 function Window:Tab(name, icon)
 	local tab = Tab.new(self, name, icon)
 	table.insert(self._tabs, tab)
 	self:_layoutTabs()
-	if #self._tabs == 1 then
+	local stored = Config.windowState(self._configKey).tab
+	if stored == tab._name then
+		self:SelectTab(tab)
+	elseif #self._tabs == 1 then
 		self:SelectTab(1)
 	end
 	return tab
@@ -438,8 +420,15 @@ function Window:SelectTab(target)
 	local tab = target
 	if type(target) == "number" then
 		tab = self._tabs[target]
+	elseif type(target) == "string" then
+		for _, candidate in ipairs(self._tabs) do
+			if candidate._name == target then
+				tab = candidate
+				break
+			end
+		end
 	end
-	if not tab then
+	if not tab or type(tab) ~= "table" then
 		return self
 	end
 	self._active = tab
@@ -447,11 +436,16 @@ function Window:SelectTab(target)
 		candidate:_setActive(candidate == tab)
 	end
 	Anim.spring(self._prefix .. "indicator", self._indicator, "Position", UDim2.fromOffset(0, tab:_indicatorY()), Theme.Motion.indicator)
+	Config.setWindow(self, { tab = tab._name })
 	return self
 end
 
 function Window:SetTitle(title)
+	local previous = self._configKey
 	self._config.title = tostring(title or "")
+	if previous and previous ~= self._config.title then
+		Config.renameWindow(self, self._config.title)
+	end
 	local label = self._root:FindFirstChild("Titlebar")
 	if label then
 		local drag = label:FindFirstChild("Drag")
@@ -531,12 +525,33 @@ function Window:Notify(opts)
 	return Notifications.push(opts)
 end
 
+function Window:SaveConfig()
+	Config.flush()
+	return self
+end
+
+function Window:LoadConfig()
+	Config.reload()
+	return self
+end
+
+function Window:ResetConfig()
+	Config.reset()
+	return self
+end
+
+function Window:_onThemeChanged()
+	Paint.refresh()
+end
+
 function Window:Destroy()
 	if self._destroyed then
 		return
 	end
 	self._destroyed = true
 	self:_save()
+	Config.flush()
+	Config.forgetWindow(self)
 	Anim.cancelPrefix(self._prefix)
 	self._connections:clear()
 	for _, tab in ipairs(self._tabs) do
@@ -563,7 +578,7 @@ function Tab.new(window, name, icon)
 	local host = window._tabsHost
 	self._button = Button(host, {
 		Name = "Tab_" .. self._name,
-		BackgroundColor3 = Theme.Color.bg3,
+		Role = "control",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, Theme.Size.tabRow),
 		AutoButtonColor = false,
@@ -574,7 +589,7 @@ function Tab.new(window, name, icon)
 
 	self._hover = New("Frame", {
 		Name = "Hover",
-		BackgroundColor3 = Theme.Color.hover,
+		Role = "hover",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
@@ -585,7 +600,7 @@ function Tab.new(window, name, icon)
 	local textX = Theme.Space.lg
 	if icon then
 		textX = Theme.Space.lg + Theme.Size.tabIcon + Theme.Space.sm
-		self._icon = Icon(self._button, icon, Theme.Color.muted, Theme.Size.tabIcon)
+		self._icon = Icon(self._button, icon, "muted", Theme.Size.tabIcon)
 		self._icon.root.Position = UDim2.fromOffset(Theme.Space.lg, (Theme.Size.tabRow - Theme.Size.tabIcon) / 2)
 	else
 		self._icon = nil
@@ -595,7 +610,7 @@ function Tab.new(window, name, icon)
 		Text = self._name,
 		TextSize = Theme.Type.body,
 		Font = Theme.Font.body,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		Position = UDim2.fromOffset(textX, 0),
 		Size = UDim2.new(1, -(textX + Theme.Space.sm), 1, 0),
 	})
@@ -607,7 +622,7 @@ function Tab.new(window, name, icon)
 		Size = UDim2.fromScale(1, 1),
 		CanvasSize = UDim2.fromOffset(window:_pageWidth(), 0),
 		ScrollBarThickness = Theme.Size.scrollbar,
-		ScrollBarImageColor3 = Theme.Color.line,
+		ScrollRole = "line",
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ElasticBehavior = Enum.ElasticBehavior.Never,
 		Visible = false,
@@ -627,7 +642,7 @@ function Tab.new(window, name, icon)
 		Text = self._name,
 		TextSize = Theme.Type.title,
 		Font = Theme.Font.title,
-		TextColor3 = Theme.Color.text,
+		TextRole = "text",
 		Size = UDim2.new(1, 0, 0, Theme.Line.title),
 		TextYAlignment = Enum.TextYAlignment.Top,
 	})
@@ -636,7 +651,7 @@ function Tab.new(window, name, icon)
 		Text = window._config.subtitle or "",
 		TextSize = Theme.Type.muted,
 		Font = Theme.Font.muted,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		Position = UDim2.fromOffset(0, Theme.Line.title + Theme.Space.xs),
 		Size = UDim2.new(1, 0, 0, Theme.Line.muted),
 	})
@@ -679,17 +694,15 @@ end
 function Tab:_setActive(active)
 	self._page.Visible = active
 	if active then
-		self._label.TextColor3 = Theme.Color.text
 		self._label.Font = Theme.Font.section
 		self._hover.BackgroundTransparency = 1
 		if self._icon then
-			self._icon.tint(Theme.Color.accent)
+			self._icon.tint("accent")
 		end
 	else
-		self._label.TextColor3 = Theme.Color.muted
 		self._label.Font = Theme.Font.body
 		if self._icon then
-			self._icon.tint(Theme.Color.muted)
+			self._icon.tint("muted")
 		end
 	end
 end

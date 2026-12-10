@@ -109,7 +109,7 @@ local menu = UI:ContextMenu({
 		{ text = "First action", icon = "play", onActivate = function() report("Menu", "first") end },
 		{ text = "Second action", icon = "search", onActivate = function() report("Menu", "second") end },
 		{ separator = true },
-		{ text = "Danger action", tone = "danger", icon = "trash", onActivate = function() report("Menu", "danger") end },
+		{ text = "Danger action", tone = "danger", icon = "trash-2", onActivate = function() report("Menu", "danger") end },
 	},
 })
 

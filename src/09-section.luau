@@ -19,6 +19,7 @@ function Section.new(tab, title, opts)
 		_kind = "Section",
 		_tab = tab,
 		_title = title or "Section",
+		_titleText = title or "Section",
 		_rows = {},
 		_group = nil,
 		_inset = tab and (Theme.Size.pagePad * 2) or 0,
@@ -26,19 +27,19 @@ function Section.new(tab, title, opts)
 
 	self._root = New("Frame", {
 		Name = "Section_" .. tostring(title or "Section"),
-		BackgroundColor3 = Theme.Color.bg2,
+		Role = "card",
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, -(tab and (Theme.Size.pagePad * 2) or 0), 0, headerOffset() + Theme.Size.cardPad),
 	}, tab and tab._content or nil)
 	Corner(self._root, Theme.Size.cardRadius)
-	Stroke(self._root, Theme.Color.lineSoft, Theme.Size.hairline, 0.25)
+	Stroke(self._root, "lineSoft", Theme.Size.hairline, 0.25)
 
 	self._title = Label(self._root, {
 		Name = "SectionTitle",
 		Text = title or "Section",
 		Font = Theme.Font.section,
 		TextSize = Theme.Type.section,
-		TextColor3 = Theme.Color.text,
+		TextRole = "text",
 		Position = UDim2.fromOffset(Theme.Size.cardPad, Theme.Size.cardPad),
 		Size = UDim2.new(1, -(Theme.Size.cardPad * 2 + (opts.note and Theme.Size.sectionNote or 0)), 0, Theme.Size.cardHeader),
 	})
@@ -48,7 +49,7 @@ function Section.new(tab, title, opts)
 		Text = opts.note or "",
 		Font = Theme.Font.muted,
 		TextSize = Theme.Type.muted,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Position = UDim2.fromOffset(Theme.Size.cardPad, Theme.Size.cardPad),
 		Size = UDim2.new(0.5, -Theme.Size.cardPad, 0, Theme.Size.cardHeader),
@@ -169,7 +170,7 @@ function Group.new(section, title, description)
 		Text = title or "Group",
 		Font = Theme.Font.muted,
 		TextSize = Theme.Type.muted,
-		TextColor3 = Theme.Color.muted,
+		TextRole = "muted",
 		Size = UDim2.new(1, 0, 0, Theme.Line.muted),
 	})
 	if description then
@@ -178,14 +179,14 @@ function Group.new(section, title, description)
 			Text = description,
 			Font = Theme.Font.muted,
 			TextSize = Theme.Type.muted,
-			TextColor3 = Theme.Color.muted,
+			TextRole = "muted",
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Size = UDim2.new(1, 0, 0, Theme.Line.muted),
 		})
 	end
 	New("Frame", {
 		Name = "Divider",
-		BackgroundColor3 = Theme.Color.lineSoft,
+		Role = "lineSoft",
 		BorderSizePixel = 0,
 		Position = UDim2.new(0, 0, 1, -Theme.Size.hairline),
 		Size = UDim2.new(1, 0, 0, Theme.Size.hairline),

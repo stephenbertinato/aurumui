@@ -55,6 +55,10 @@ const aliases = [
   "warn",
   "getgenv",
   "gethui",
+  "writefile",
+  "readfile",
+  "isfile",
+  "delfile",
 ];
 
 const aliasLines = aliases.map((name) => `local ${name} = Mock.globals.${name}`).join("\n");

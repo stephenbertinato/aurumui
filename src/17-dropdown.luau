@@ -69,7 +69,7 @@ function DropdownControl.create(section, opts)
 
 		local field = Button(row, {
 			Name = "Field",
-			BackgroundColor3 = Theme.Color.field,
+			Role = "field",
 			BackgroundTransparency = 0,
 			Size = UDim2.fromOffset(Theme.Size.control, Theme.Size.field),
 			Position = UDim2.new(1, -Theme.Size.control, 0, (Theme.Size.row - Theme.Size.field) / 2),
@@ -77,10 +77,13 @@ function DropdownControl.create(section, opts)
 			Selectable = true,
 		})
 		Corner(field, Theme.Radius.control)
-		local stroke = Stroke(field, Theme.Color.line, Theme.Size.hairline, 0.15)
+		local stroke = Stroke(field, "line", Theme.Size.hairline, 0.15)
+		Paint.bind(stroke, "Color", function()
+			return panel and "accent" or "line"
+		end)
 		local hover = New("Frame", {
 			Name = "Hover",
-			BackgroundColor3 = Theme.Color.hover,
+			Role = "hover",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
@@ -91,11 +94,11 @@ function DropdownControl.create(section, opts)
 			Name = "Value",
 			Text = displayText(),
 			TextSize = Theme.Type.body,
-			TextColor3 = selected ~= nil and Theme.Color.text or Theme.Color.muted,
+			TextRole = "muted",
 			Position = UDim2.fromOffset(Theme.Space.sm, 0),
 			Size = UDim2.new(1, -(Theme.Space.sm * 2 + Theme.Size.iconBox + Theme.Space.sm), 1, 0),
 		})
-		local chevron = Icon(field, "chevronDown", Theme.Color.muted, Theme.Size.iconBox)
+		local chevron = Icon(field, "chevron-down", "muted", Theme.Size.iconBox)
 		chevron.root.Position = UDim2.new(1, -(Theme.Size.iconBox + Theme.Space.sm), 0, (Theme.Size.field - Theme.Size.iconBox) / 2)
 
 		local function hasValue()
@@ -105,9 +108,13 @@ function DropdownControl.create(section, opts)
 			return selected ~= nil
 		end
 
+		Paint.bind(valueLabel, "TextColor3", function()
+			return hasValue() and "text" or "muted"
+		end)
+
 		local function refresh()
 			valueLabel.Text = displayText()
-			valueLabel.TextColor3 = hasValue() and Theme.Color.text or Theme.Color.muted
+			Paint.refresh()
 		end
 
 		local function pick(item)
@@ -149,8 +156,8 @@ function DropdownControl.create(section, opts)
 			panel = nil
 			chevron.root.Rotation = 0
 			if panel == nil then
-				stroke.Color = Theme.Color.line
 				stroke.Transparency = 0.15
+				Paint.refresh()
 			end
 			pcall(function()
 				if current.keys then
@@ -205,21 +212,21 @@ function DropdownControl.create(section, opts)
 
 			local root = New("Frame", {
 				Name = "DropdownPanel",
-				BackgroundColor3 = Theme.Color.bg2,
+				Role = "card",
 				BorderSizePixel = 0,
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(width, height),
 				ZIndex = 2,
 			}, gui)
 			Corner(root, Theme.Radius.panel)
-			Stroke(root, Theme.Color.line, Theme.Size.hairline, 0.15)
+			Stroke(root, "line", Theme.Size.hairline, 0.15)
 			Pad(root, padding, padding, padding, padding)
 
 			local searchBox = nil
 			if searchable then
 				local searchFrame = New("Frame", {
 					Name = "SearchFrame",
-					BackgroundColor3 = Theme.Color.field,
+					Role = "field",
 					BorderSizePixel = 0,
 					Size = UDim2.new(1, 0, 0, Theme.Size.field),
 				}, root)
@@ -229,10 +236,10 @@ function DropdownControl.create(section, opts)
 					BackgroundTransparency = 1,
 					BorderSizePixel = 0,
 					PlaceholderText = "Search",
-					PlaceholderColor3 = Theme.Color.muted,
+					PlaceholderRole = "muted",
 					Text = "",
 					TextSize = Theme.Type.body,
-					TextColor3 = Theme.Color.text,
+					TextRole = "text",
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextYAlignment = Enum.TextYAlignment.Center,
 					TextTruncate = Enum.TextTruncate.AtEnd,
@@ -251,7 +258,7 @@ function DropdownControl.create(section, opts)
 				Size = UDim2.new(1, 0, 0, height - padding * 2 - (searchable and (Theme.Size.field + Theme.Space.xs) or 0)),
 				CanvasSize = UDim2.fromOffset(0, bodyHeight),
 				ScrollBarThickness = Theme.Size.scrollbar,
-				ScrollBarImageColor3 = Theme.Color.line,
+				ScrollRole = "line",
 				ScrollingDirection = Enum.ScrollingDirection.Y,
 				ElasticBehavior = Enum.ElasticBehavior.Never,
 			}, root)
@@ -271,7 +278,7 @@ function DropdownControl.create(section, opts)
 				for index, item in ipairs(filtered) do
 					local rowButton = Button(scroller, {
 						Name = "Item" .. index,
-						BackgroundColor3 = Theme.Color.bg3,
+						Role = "control",
 						BackgroundTransparency = 1,
 						Size = UDim2.new(1, 0, 0, Theme.Size.dropdownRow),
 						AutoButtonColor = false,
@@ -283,17 +290,17 @@ function DropdownControl.create(section, opts)
 						Name = "Text",
 						Text = item,
 						TextSize = Theme.Type.body,
-						TextColor3 = isSelected(item) and Theme.Color.text or Theme.Color.muted,
+						TextRole = isSelected(item) and "text" or "muted",
 						Position = UDim2.fromOffset(Theme.Space.sm, 0),
 						Size = UDim2.new(1, -(Theme.Space.sm * 2 + Theme.Size.iconBox), 1, 0),
 					})
 					if isSelected(item) then
-						local check = Icon(rowButton, "check", Theme.Color.accent, Theme.Size.iconBox, 0)
+						local check = Icon(rowButton, "check", "accent", Theme.Size.iconBox, 0)
 						check.root.Position = UDim2.new(1, -(Theme.Size.iconBox + Theme.Space.sm), 0, (Theme.Size.dropdownRow - Theme.Size.iconBox) / 2)
 					end
 					local rowHover = New("Frame", {
 						Name = "Hover",
-						BackgroundColor3 = Theme.Color.hover,
+						Role = "hover",
 						BackgroundTransparency = 1,
 						BorderSizePixel = 0,
 						Size = UDim2.fromScale(1, 1),
@@ -388,8 +395,8 @@ function DropdownControl.create(section, opts)
 				outside = outside,
 			}
 			chevron.root.Rotation = 180
-			stroke.Color = Theme.Color.accent
 			stroke.Transparency = 0
+			Paint.refresh()
 		end
 
 		self:Track(field.Activated, open)

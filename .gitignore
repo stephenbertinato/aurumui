@@ -1,0 +1,4 @@
+.tools/
+tests/.build/
+*.zip
+Thumbs.db

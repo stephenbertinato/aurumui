@@ -1,0 +1,12 @@
+{
+  "name": "aurumui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A single-file Roblox Luau window library for Miner's Haven scripts.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node tools/check.mjs",
+    "test": "node tools/check.mjs"
+  }
+}

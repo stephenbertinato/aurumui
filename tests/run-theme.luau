@@ -34,6 +34,7 @@ end
 
 Mock.setViewport(1280, 720)
 Mock.fs.reset()
+Mock.fs.write("aurumui_config.json", Mock.jsonEncode({ version = 2, theme = "dark", windows = {}, values = {} }))
 UI.Config.data = nil
 
 local win = UI:Create({ title = "Theme test", key = false })

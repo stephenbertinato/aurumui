@@ -26,7 +26,6 @@ local configWindows = {}
 local windowOrder = {}
 local dirty = false
 local dueAt = nil
-local configWarned = false
 local saveConnection = nil
 
 local function now()
@@ -34,7 +33,6 @@ local function now()
 end
 
 local function notifyWarning(text)
-	configWarned = true
 	Config.lastWarning = text
 	warn("[AurumUI] " .. text)
 	if type(Config.warningSink) == "function" then
@@ -113,6 +111,7 @@ function Config.ensure()
 	if Config.data ~= nil then
 		return Config.data
 	end
+	local warnedThisLoad = false
 	local data = nil
 	if Util.hasFileApi() then
 		local finalText = readText(Config.FILE)
@@ -120,7 +119,8 @@ function Config.ensure()
 			data = decode(finalText)
 			if data == nil then
 				Config.status = "corrupt"
-				if not configWarned then
+				if not warnedThisLoad then
+					warnedThisLoad = true
 					notifyWarning("Config file was corrupt. Defaults were restored.")
 				end
 			end
@@ -129,8 +129,9 @@ function Config.ensure()
 			local backupText = readText(Config.BACKUP)
 			if backupText then
 				data = decode(backupText)
-				if data and not configWarned then
+				if data and not warnedThisLoad then
 					Config.status = "recovered"
+					warnedThisLoad = true
 					notifyWarning("Config recovered from the last good save.")
 				end
 			end
@@ -139,15 +140,19 @@ function Config.ensure()
 			local tempText = readText(Config.TEMP)
 			if tempText then
 				data = decode(tempText)
-				if data and not configWarned then
+				if data and not warnedThisLoad then
 					Config.status = "recovered"
+					warnedThisLoad = true
 					notifyWarning("Config recovered from an interrupted save.")
 				end
 			end
 		end
 		if data == nil and finalText == nil then
 			Config.status = "missing"
-			warn("[AurumUI] no saved config yet; defaults are in use")
+			if not warnedThisLoad then
+				warnedThisLoad = true
+				notifyWarning("No saved config yet. Defaults are in use.")
+			end
 		end
 	end
 	Config.data = data or defaults()

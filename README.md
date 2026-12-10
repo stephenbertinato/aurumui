@@ -471,9 +471,8 @@ Buttons and display-only primitives are not settings, so they are not saved.
   executor exposes `rename`, that is used instead of the copy. A crash can
   leave the old `.bak` or a verified `.tmp`, never a half-written final file.
 - Load order: final, then `.bak`, then `.tmp`.
-- A corrupt or recovered file falls back to defaults with one visible warning
-  toast and a `Config.status` of `corrupt` or `recovered`. A missing first-run
-  file starts at defaults and logs once (nothing was lost, so no toast).
+- A corrupt, recovered or missing file falls back to defaults with one visible
+  warning toast and a `Config.status` of `corrupt`, `recovered` or `missing`.
 - A wrong type in the file is restored to that control's default, logged, and
   the status becomes `repaired`.
 - Version 1 files (the old geometry-only state) migrate to version 2 on load.
@@ -630,9 +629,9 @@ node tools/check.mjs      # the full gate
     verified and replaced by the mock bundle.
 11. The layout harness at the three viewport sizes.
 
-Current results: `CHECK: PASS (827 checks)`, with `THEME: 123 passed`,
-`CONFIG: 46 passed`, `INTERACTIONS: 46 passed`,
-`EVERYTHING: 42 passed, 0 failed` and `LAYOUT: 777 checks, 0 failures`.
+Current results: `CHECK: PASS (826 checks)`, with `THEME: 123 passed`,
+`CONFIG: 47 passed`, `INTERACTIONS: 46 passed`,
+`EVERYTHING: 42 passed, 0 failed` and `LAYOUT: 804 checks, 0 failures`.
 
 The Luau binaries live in `.tools/` and are not committed. Download
 `luau-windows.zip` from https://github.com/luau-lang/luau/releases and unzip

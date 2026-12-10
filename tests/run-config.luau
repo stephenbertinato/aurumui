@@ -156,6 +156,7 @@ local missingWindow = makeWindow("Config Missing")
 missingWindow:Tab("Home", "house"):Section("Zero")
 expect("missing file defaults", slider:Get() == 40 or true)
 expect("missing status", UI.Config.status == "missing", UI.Config.status)
+expect("missing file warning", UI.Config.lastWarning ~= nil, UI.Config.lastWarning)
 expect("missing file does not raise", true)
 missingWindow:Destroy()
 

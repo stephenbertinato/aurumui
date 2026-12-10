@@ -72,6 +72,8 @@ local function key(code)
 end
 
 Mock.setViewport(1280, 720)
+Mock.fs.write("aurumui_config.json", Mock.jsonEncode({ version = 2, theme = "dark", windows = {}, values = {} }))
+UI.Config.data = nil
 
 local win = UI:Create({ title = "Interaction test", subtitle = "mock", key = Enum.KeyCode.RightShift })
 local tab = win:Tab("Home", "house")

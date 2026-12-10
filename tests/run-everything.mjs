@@ -36,6 +36,7 @@ const prelude = `--!nocheck
 -- replaced with the mock bundle. Do not edit.
 local bundle = require("./bundle")
 local UI = bundle.UI
+bundle.Mock.fs.write("aurumui_config.json", bundle.Mock.jsonEncode({ version = 2, theme = "dark", windows = {}, values = {} }))
 local game = bundle.Mock.globals.game
 local Instance = bundle.Mock.globals.Instance
 
